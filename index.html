@@ -698,7 +698,7 @@ function recRow(m){const o=m.total?m.have/m.total:0,full=!m.missing.length;
   const soon=m.soon[0];return`<button class="rec" data-a="recipe" data-id="${E(m.r.id)}"><span class="door${full?' full':''}" style="--o:${o.toFixed(2)}" aria-hidden="true"><i></i></span><div><b>${E(m.r.name)}</b><span>${E(miss)}</span>${soon?`<span class="soon">Uses your ${E(soon.name)}, ${E(dayText(daysLeft(soon)).toLowerCase())}</span>`:''}<span>${[m.r.minutes&&m.r.minutes+' min',m.r.serves&&'serves '+m.r.serves].filter(Boolean).join(', ')}</span></div></button>`}
 function renderRecipes(){drawRecipes();if(!wide())return;
   const rows=[...document.querySelectorAll('#rlist .rec')];if(!findRecipe(V.rid))V.rid=rows[0]?.dataset.id||null;for(const r of rows)r.setAttribute('aria-current',r.dataset.id===V.rid);
-  $('#rdetail').innerHTML=V.rid?recipeHtml(V.rid):'<p class="empty">Choose a recipe to see it here.</p>';if(V.tab==='recipes')loadLinks(V.rid)}
+  $('#rdetail').innerHTML=V.rid?recipeHtml(V.rid):'<p class="empty">Choose a recipe to see it here.</p>'}
 function drawRecipes(){
   for(const b of document.querySelectorAll('[data-a=rview]'))b.setAttribute('aria-pressed',V.rview===b.dataset.v);$('#staples').checked=V.staples;
   const ask=V.rview==='ask';$('#ask').hidden=!ask;$('#rfind').hidden=ask;$('#askgo').disabled=!!V.asking;$('#askgo').textContent=V.asking?'Asking Claude':ideas().length?'Get new recipes':'Get recipes';
@@ -729,6 +729,7 @@ const fromClaude=id=>/^[cr][0-9a-f]{16}$/.test(id||'');V.look={};
 function linksHtml(id){const r=findRecipe(id);if(!r||!fromClaude(id))return'';const st=V.look[id.slice(1)];
   const a=(t,u,h)=>`<li><a href="${E(u)}" target="_blank" rel="noopener noreferrer">${E(t)}</a><small>${E(h)}</small></li>`;
   if(st==='busy')return'<h3>Similar recipes online</h3><p class="fine">Looking for recipes</p>';
+  if(st===undefined&&!r.links?.length)return`<h3>Similar recipes online</h3><button class="btn" data-a="relink" data-id="${E(id)}">Find similar recipes</button>`; // shown but not opened by the person: no search yet
   const real=(r.links||[]).map(l=>{const i=l.lastIndexOf('|'),u=webLink(l.slice(i+1).trim());return a(i>0?l.slice(0,i).trim():u,u,new URL(u).hostname.replace(/^www\./,''))});
   const q=encodeURIComponent(r.name+' recipe'),more=[['Search Google for this dish','https://www.google.com/search?q='+q,'Search page'],['Search YouTube for this dish','https://www.youtube.com/results?search_query='+q,'Search page'],['Search Allrecipes for this dish','https://www.allrecipes.com/search?q='+encodeURIComponent(r.name),'Search page']];
   return`<h3>Similar recipes online</h3>${st?`<p class="fine">${E(st)} <button class="sm" data-a="relink" data-id="${E(id)}">Try again</button></p>`:''}<ul class="links">${[...real,...more.slice(0,Math.max(0,3-real.length)).map(x=>a(...x))].join('')}</ul>`}
@@ -797,7 +798,7 @@ const acts={
     if(!add.length)return ui.toast('Those are already on your buy list');ui.toast(plural(add.length,'item')+' added to your buy list',change(d=>{for(const l of add)put(d.items,{name:l.label[0].toUpperCase()+l.label.slice(1),status:'buy',notes:'For '+m.r.name},normItem)}))},
   signout(){if(dirty()&&!confirm('Some changes have not reached OneDrive and will be lost. Sign out anyway?'))return;clearTimeout(timer);store.del('auth');store.del('state');location.reload()}};
 for(const k of['key','edit','recipe','cooked','redit','account'])acts[k]=id=>sheets[k](id);
-acts.recipe=id=>{if(!wide())return sheets.recipe(id);V.rid=id;renderRecipes();$('#rdetail').scrollTop=0};
+acts.recipe=id=>{if(!wide())return sheets.recipe(id);V.rid=id;renderRecipes();$('#rdetail').scrollTop=0;loadLinks(id)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)acts[b.dataset.a](b.dataset.id,b.dataset.v)});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
   if(f.id==='add'){const n=txt($('#nm').value);if(n){addFood(n,d.to,wide()?{qty:d.qty,unit:d.unit,best:d.best}:{});const to=d.to;f.reset();f.to.value=to}$('#nm').focus();return}
