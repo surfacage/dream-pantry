@@ -80,7 +80,6 @@ dialog::backdrop{background:rgba(40,52,110,.55)}
 .ing{list-style:none;padding:0;margin:0 0 16px}.ing li{padding:8px 0 8px 32px;position:relative;border-bottom:1px solid color-mix(in srgb,var(--glass) 55%,transparent)}
 .ing li::before{position:absolute;left:4px;font-weight:700}.ing .y::before{content:"✓";color:#1f7a45}.ing .n::before{content:"○"}.ing .n{font-weight:700}.ing small{font-weight:400;color:var(--soft);display:block}
 ol{padding-left:24px;margin:8px 0 20px}ol li{margin-bottom:10px;padding-left:4px}h3{font-size:15px;margin:16px 0 4px}
-.uri{background:#fff;border:1.5px solid #8b96c0;padding:10px;overflow-wrap:anywhere;font-size:13px;user-select:all;margin:6px 0 10px}
 .in p{margin:0 0 12px}.in a{color:var(--ink);font-weight:700}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));max-width:480px;margin:auto;background:var(--ink);color:#fff;padding:8px 8px 8px 16px;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:6;border-radius:3px}
 #toast button{border:0;background:var(--lamp);color:var(--ink);font-weight:700;min-height:44px;padding:0 14px;border-radius:2px}
@@ -518,7 +517,7 @@ const auth={
     const n=await this.token({grant_type:'refresh_token',refresh_token:a.refresh},a.t);store.set('auth',{...a,access:n.access,refresh:n.refresh||a.refresh,exp:n.exp});return n.access}};
 function explain(m){m=String(m).split(/\r?\n/)[0];
   if(/AADSTS9002326/.test(m))return'The app registration has this address under "Web". Move it to "Single-page application" in the Azure portal, then sign in again.';
-  if(/AADSTS50011/.test(m))return'This address is not registered as a redirect address. Copy it from Account and add it as a Single-page application redirect in the Azure portal.';
+  if(/AADSTS50011/.test(m))return'This address is not registered as a redirect address. In the Azure portal, add '+redirectUri()+' as a Single-page application redirect.';
   if(/AADSTS50194|AADSTS700016|AADSTS9002332|not enabled for consumers/.test(m))return'This app registration does not accept personal Microsoft accounts. In the Azure portal, change its supported account types to include them.';
   if(/access_denied|AADSTS65004/.test(m))return'Permission was declined, so OneDrive is not connected.';return m}
 
@@ -718,8 +717,7 @@ const sheets={
    open(`<h2>Account</h2>${a?`<p>${E(a.name||'Signed in')}<br>${E(a.email)}</p>`:`<p>${b?E(b):'Sign in with your personal Microsoft account to keep your food in OneDrive and see it on every device.'}</p>`}
    ${a&&phaseMsg?`<p><b>${E(phaseMsg)}</b></p>`:''}
    <div class="row">${a?`<button class="btn go" data-a="sync">Save now</button><button class="btn" data-a="signout">Sign out</button>`:b?'':'<button class="btn go" data-a="signin">Sign in with Microsoft</button>'}</div>
-   <h3>Claude</h3><p>${claudeKey()?'An API key ending in '+E(claudeKey().slice(-4))+' is saved in this browser.':'No API key in this browser.'}</p><div class="row"><button class="btn" data-a="key">${claudeKey()?'Replace key':'Add key'}</button>${claudeKey()?'<button class="btn bad" data-a="unkey">Remove key</button>':''}</div>
-   ${/^https?:$/.test(location.protocol)?`<h3>Redirect address</h3><p>Sign-in works once this exact address is added to your app registration as a Single-page application redirect.</p><div class="uri">${E(redirectUri())}</div><button class="btn" data-a="copyuri">Copy address</button>`:''}`)}};
+   <h3>Claude</h3><p>${claudeKey()?'An API key ending in '+E(claudeKey().slice(-4))+' is saved in this browser.':'No API key in this browser.'}</p><div class="row"><button class="btn" data-a="key">${claudeKey()?'Replace key':'Add key'}</button>${claudeKey()?'<button class="btn bad" data-a="unkey">Remove key</button>':''}</div>`)}};
 wideQ.addEventListener('change',()=>{if(dlg.open)dlg.close();ui.render()});
 const toBuy=i=>({...i,status:'buy',qty:null,best:''});
 function runOut(id){const n=item(id).name;ui.toast(n+' moved to your buy list',change(d=>put(d.items,toBuy(d.items.find(i=>i.id===id)),normItem)))}
@@ -752,8 +750,7 @@ const acts={
   rdel(id){const n=S.data.recipes.find(r=>r.id===id)?.name;dlg.close();ui.toast('Deleted '+n,change(d=>{d.recipes=d.recipes.filter(i=>i.id!==id)}))},
   addmiss(id){const m=matchOf(findRecipe(id));const add=m.missing.filter(l=>!S.data.items.some(i=>i.status==='buy'&&l.alts.some(a=>fits(a,i))));dlg.close();
     if(!add.length)return ui.toast('Those are already on your buy list');ui.toast(plural(add.length,'item')+' added to your buy list',change(d=>{for(const l of add)put(d.items,{name:l.label[0].toUpperCase()+l.label.slice(1),status:'buy',notes:'For '+m.r.name},normItem)}))},
-  signout(){if(dirty()&&!confirm('Some changes have not reached OneDrive and will be lost. Sign out anyway?'))return;clearTimeout(timer);store.del('auth');store.del('state');location.reload()},
-  async copyuri(){try{await navigator.clipboard.writeText(redirectUri());ui.toast('Address copied');dlg.close()}catch{ui.toast('Copy failed. Select the address and copy it.')}}};
+  signout(){if(dirty()&&!confirm('Some changes have not reached OneDrive and will be lost. Sign out anyway?'))return;clearTimeout(timer);store.del('auth');store.del('state');location.reload()}};
 for(const k of['key','edit','recipe','cooked','redit','account'])acts[k]=id=>sheets[k](id);
 acts.recipe=id=>{if(!wide())return sheets.recipe(id);V.rid=id;renderRecipes();$('#rdetail').scrollTop=0};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)acts[b.dataset.a](b.dataset.id,b.dataset.v)});
