@@ -341,7 +341,7 @@ const BUILTIN=[
 const CLIENT_ID='ce3b9afe-dc3d-4041-8c82-56fc544f1d47';
 const FOLDER=['Code','Recipes'];             // folder path in OneDrive
 const FILE_PREFIX='Pantry-';                 // Pantry-2026.xlsx, Pantry-2027.xlsx ...
-const DEFAULT_TENANT='common';               // 'common', 'consumers', 'organizations' or a tenant ID
+const TENANT='consumers';                    // personal Microsoft accounts only
 /* ----------------------------------------------------- */
 const GRAPH='https://graph.microsoft.com/v1.0';
 const SCOPES='openid profile offline_access Files.ReadWrite';
@@ -457,14 +457,13 @@ class NeedSignIn extends Error{}
 const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const rnd=()=>b64u(crypto.getRandomValues(new Uint8Array(32)));
 const redirectUri=()=>location.origin+location.pathname.replace(/index\.html$/,'');
-const tenant=()=>store.get('tenant',DEFAULT_TENANT);
 const oauth=(t,p)=>`https://login.microsoftonline.com/${encodeURIComponent(t)}/oauth2/v2.0/${p}`;
 const auth={
   get acc(){return store.get('auth')},
   blocked(){if(!/^https?:$/.test(location.protocol))return'Sign-in needs the app to be on a web address. Opening the file directly is fine for trying it out.';
     let framed=true;try{framed=window.top!==window}catch{}if(framed)return'Sign-in does not work inside a preview. Open the app in its own browser tab.';
     if(!crypto.subtle)return'Sign-in needs an https address, or localhost.';return''},
-  async start(hint){const verifier=rnd(),state=rnd(),nonce=rnd(),t=tenant();store.set('flow',{verifier,state,nonce,t});
+  async start(hint){const verifier=rnd(),state=rnd(),nonce=rnd(),t=TENANT;store.set('flow',{verifier,state,nonce,t});
     const q=new URLSearchParams({client_id:CLIENT_ID,response_type:'code',redirect_uri:redirectUri(),response_mode:'fragment',scope:SCOPES,state,nonce,code_challenge:b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))),code_challenge_method:'S256'});
     if(hint)q.set('login_hint',hint);else q.set('prompt','select_account');location.assign(oauth(t,'authorize')+'?'+q)},
   async finish(){const p=new URLSearchParams(location.hash.slice(1));if(!p.has('state')||!(p.has('code')||p.has('error')))return false;
@@ -483,8 +482,7 @@ const auth={
 function explain(m){m=String(m).split(/\r?\n/)[0];
   if(/AADSTS9002326/.test(m))return'The app registration has this address under "Web". Move it to "Single-page application" in the Azure portal, then sign in again.';
   if(/AADSTS50011/.test(m))return'This address is not registered as a redirect address. Copy it from Account and add it as a Single-page application redirect in the Azure portal.';
-  if(/AADSTS9002331/.test(m))return'This app only takes personal accounts. In Account, set the account type to Personal.';
-  if(/AADSTS50194|AADSTS9002332/.test(m))return'This app belongs to one organisation. In Account, set the account type to One organisation and enter its tenant ID.';
+  if(/AADSTS50194|AADSTS700016|AADSTS9002332|not enabled for consumers/.test(m))return'This app registration does not accept personal Microsoft accounts. In the Azure portal, change its supported account types to include them.';
   if(/access_denied|AADSTS65004/.test(m))return'Permission was declined, so OneDrive is not connected.';return m}
 
 /* ---------- OneDrive ---------- */
@@ -648,13 +646,11 @@ const sheets={
    <label>Serves<input name="serves" type="number" inputmode="numeric" min="0" value="${r.serves??''}"></label><label>Minutes<input name="minutes" type="number" inputmode="numeric" min="0" value="${r.minutes??''}"></label>
    <label class="w">Ingredients, one per line<textarea name="ingredients" required placeholder="500 g chicken thighs&#10;2 onions&#10;Parsley (optional)">${E(r.ingredients.join('\n'))}</textarea></label><label class="w">Steps, one per line<textarea name="steps">${E(r.steps.join('\n'))}</textarea></label><label class="w">Notes<input name="notes" value="${E(r.notes)}"></label></div><button class="btn go">Save recipe</button></form>`)},
   key(){open(`<h2>Connect Claude</h2><p>Paste an API key from the <a href="https://platform.claude.com" target="_blank" rel="noopener">Claude Console</a>. You only do this once in each browser.</p><form data-f="key"><div class="f"><label class="w">API key<input name="k" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-"></label></div><p class="err" id="kerr" role="alert" hidden></p><button class="btn go">Save key</button></form><p class="fine">The key is kept in this browser and sent only to Anthropic. It is not saved to OneDrive. Do not add it on a shared computer.</p>`)},
-  account(){const a=auth.acc,b=auth.blocked(),t=tenant(),std=['common','consumers','organizations'].includes(t);
-   open(`<h2>Account</h2>${a?`<p>${E(a.name||'Signed in')}<br>${E(a.email)}</p>`:`<p>${b?E(b):'Sign in to keep your food in OneDrive and see it on every device.'}</p>`}
+  account(){const a=auth.acc,b=auth.blocked();
+   open(`<h2>Account</h2>${a?`<p>${E(a.name||'Signed in')}<br>${E(a.email)}</p>`:`<p>${b?E(b):'Sign in with your personal Microsoft account to keep your food in OneDrive and see it on every device.'}</p>`}
    ${a&&phaseMsg?`<p><b>${E(phaseMsg)}</b></p>`:''}
-   <h3>Claude</h3><p>${claudeKey()?'An API key ending in '+E(claudeKey().slice(-4))+' is saved in this browser.':'No API key in this browser.'}</p><div class="row"><button class="btn" data-a="key">${claudeKey()?'Replace key':'Add key'}</button>${claudeKey()?'<button class="btn bad" data-a="unkey">Remove key</button>':''}</div>
-   <h3>Workbook</h3><p>${S.file?.url?`<a href="${E(S.file.url)}" target="_blank" rel="noopener">${E(S.file.name)}</a>`:fileFor(new Date().getFullYear())} in OneDrive / ${E(FOLDER.join(' / '))}. A new one starts the first time you open the app each year, with everything carried over.</p>
    <div class="row">${a?`<button class="btn go" data-a="sync">Save now</button><button class="btn" data-a="signout">Sign out</button>`:b?'':'<button class="btn go" data-a="signin">Sign in with Microsoft</button>'}<button class="btn" data-a="copyx">Download a copy</button></div>
-   ${a?'':`<h3>Account type</h3><form data-f="tenant"><div class="f"><label class="w">Accounts this app accepts<select name="t"><option value="common">Personal, work or school</option><option value="consumers"${t==='consumers'?' selected':''}>Personal</option><option value="organizations"${t==='organizations'?' selected':''}>Work or school</option><option value="id"${std?'':' selected'}>One organisation</option></select></label><label class="w" id="tid"${std?' hidden':''}>Tenant ID<input name="id" value="${std?'':E(t)}"></label></div></form>`}
+   <h3>Claude</h3><p>${claudeKey()?'An API key ending in '+E(claudeKey().slice(-4))+' is saved in this browser.':'No API key in this browser.'}</p><div class="row"><button class="btn" data-a="key">${claudeKey()?'Replace key':'Add key'}</button>${claudeKey()?'<button class="btn bad" data-a="unkey">Remove key</button>':''}</div>
    ${/^https?:$/.test(location.protocol)?`<h3>Redirect address</h3><p>Sign-in works once this exact address is added to your app registration as a Single-page application redirect.</p><div class="uri">${E(redirectUri())}</div><button class="btn" data-a="copyuri">Copy address</button>`:''}`)}};
 const toBuy=i=>({...i,status:'buy',qty:null,best:''});
 function runOut(id){const n=item(id).name;ui.toast(n+' moved to your buy list',change(d=>put(d.items,toBuy(d.items.find(i=>i.id===id)),normItem)))}
@@ -691,13 +687,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
   if(f.id==='add'){const n=txt($('#nm').value);if(n){addFood(n,d.to);$('#nm').value=''}$('#nm').focus();return}
   if(f.id==='ask'){document.activeElement?.blur();runAsk();return}if(f.dataset.f==='key'){saveKey(f);return}
-  const k=f.dataset.f,id=f.dataset.id;if(k==='tenant')return;dlg.close();
+  const k=f.dataset.f,id=f.dataset.id;dlg.close();
   if(k==='item'&&item(id)&&txt(d.name)){const c=item(id);change(x=>put(x.items,{...c,...d},normItem));ui.toast('Saved '+txt(d.name))}
   if(k==='recipe'&&txt(d.name)){change(x=>put(x.recipes,{...d,id},normRecipe));V.rview='mine';ui.render();ui.toast('Saved '+txt(d.name))}
   if(k==='cooked')ui.toast('Pantry updated',change(x=>{for(let n=0;d['i'+n];n++){const c=x.items.find(i=>i.id===d['i'+n]);if(!c)continue;if(d['g'+n]||(c.qty!=null&&num(d['q'+n])===0))put(x.items,toBuy(c),normItem);else if(c.qty!=null&&num(d['q'+n])!=null&&num(d['q'+n])!==c.qty)put(x.items,{...c,qty:d['q'+n]},normItem)}}))});
 document.addEventListener('input',e=>{if(e.target.id==='pq')renderPantry();if(e.target.id==='rq')renderRecipes()});
-document.addEventListener('change',e=>{if(e.target.id==='staples'){V.staples=e.target.checked;store.set('staples',V.staples);renderRecipes()}
-  const f=e.target.closest('[data-f=tenant]');if(f){const t=f.t.value;$('#tid').hidden=t!=='id';const v=t==='id'?txt(f.elements.id.value):t;if(v)store.set('tenant',v)}});
+document.addEventListener('change',e=>{if(e.target.id==='staples'){V.staples=e.target.checked;store.set('staples',V.staples);renderRecipes()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(auth.acc&&dirty())sync()}else{ui.render();queue(0)}});
 addEventListener('online',()=>queue(0));
 addEventListener('storage',e=>{if(e.key==='dp.state'&&e.newValue){Object.assign(S,JSON.parse(e.newValue));ui.render()}});
