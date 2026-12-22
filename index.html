@@ -57,6 +57,7 @@ h2{font:400 25px/1.15 var(--display);margin:26px 0 2px}
 .sm{border:1.5px solid var(--ink);background:#fff;border-radius:3px;min-height:44px;padding:0 12px;font-size:13px;font-weight:700}
 .big{display:block;font:400 25px/1.2 var(--display);margin:18px 0 8px}#ask textarea{min-height:84px}.fine{font-size:13px;color:var(--soft);margin:10px 0 8px}.err{color:var(--red);font-weight:700}
 .wait .door i{animation:ajar 1.6s ease-in-out infinite alternate}@keyframes ajar{from{transform:rotateY(0)}to{transform:rotateY(-78deg)}}.wait{display:flex;gap:16px;align-items:center;padding:28px 2px}
+#pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 12px;margin-top:20px;font-size:14px}#pinfo{min-width:104px;text-align:center}#pager label{display:flex;align-items:center;gap:8px}#psize{width:78px;min-height:44px;padding:4px 8px}.sm:disabled{opacity:.4;cursor:default}
 .empty{padding:26px 4px;color:var(--soft)}.empty b{display:block;font:400 25px/1.2 var(--display);color:var(--ink);margin-bottom:6px}
 /* recipe doors: how far open = how much you already have */
 .rec{display:flex;align-items:center;gap:16px;width:100%;text-align:left;border:0;background:none;padding:12px 2px;min-height:84px;border-bottom:1px solid var(--glass)}
@@ -147,6 +148,7 @@ ol{padding-left:24px;margin:8px 0 20px}ol li{margin-bottom:10px;padding-left:4px
  <div id="pfind"><label class="sr" for="pq">Find an item</label><input id="pq" type="search" placeholder="Find an item"><select id="pcat" class="w-only" aria-label="Category"></select></div>
  <div id="pbulk" hidden></div>
  <div id="plist"></div>
+ <div id="pager" role="group" aria-label="Pages" hidden><button class="sm" id="pprev" data-a="page" data-v="-1">Previous</button><span id="pinfo" role="status"></span><button class="sm" id="pnext" data-a="page" data-v="1">Next</button><label>Show <select id="psize"><option>10</option><option>25</option><option>50</option></select></label></div>
 </div><aside id="buyside" class="w-only" aria-label="To buy"></aside>
 </section>
 <section id="p-recipes" role="tabpanel" aria-labelledby="t-recipes" hidden><div>
@@ -629,6 +631,12 @@ function itemRow(i){const d=daysLeft(i),meta=[];
    :i.qty==null?`<button class="sm" data-a="gone" data-id="${E(i.id)}" aria-label="Ran out of ${E(i.name)}">Ran out</button>`
    :`<div class="step"><button data-a="dec" data-id="${E(i.id)}" aria-label="Less ${E(i.name)}">−</button><output>${E(qtyText(i))}</output><button data-a="inc" data-id="${E(i.id)}" aria-label="More ${E(i.name)}">+</button></div>`;
   return`<li><button class="it" data-a="edit" data-id="${E(i.id)}"><b>${E(i.name)}</b>${when}${meta.length?`<span>${meta.join(', ')}</span>`:''}</button>${act}</li>`}
+/* pages: returns the part of the list to show */
+V.page=0;V.size=[10,25,50].includes(store.get('size'))?store.get('size'):10;
+function paged(list){const n=list.length,at=V.jump?list.findIndex(i=>i.id===V.jump):-1;if(at>=0)V.page=Math.floor(at/V.size);V.jump=null;
+  V.page=Math.max(0,Math.min(V.page,Math.ceil(n/V.size)-1));const a=V.page*V.size,b=Math.min(n,a+V.size);
+  $('#pager').hidden=n<=10;$('#psize').value=V.size;$('#pprev').disabled=!V.page;$('#pnext').disabled=b>=n;const t=`${a+1} to ${b} of ${n}`;if($('#pinfo').textContent!==t)$('#pinfo').textContent=t;
+  return list.slice(a,b)}
 /* desktop pantry: a table you can edit in place */
 const COLS=[['name','Food'],['qty','Quantity'],['cat','Category'],['best','Best before'],['notes','Notes']];
 const busyCell=()=>{const a=document.activeElement;return a?.dataset?.cell&&(a.type==='date'||(a.tagName==='INPUT'&&a.value!==a.defaultValue))};
@@ -640,12 +648,12 @@ function renderTable(){
   if(busyCell()){V.stale=true;return}V.stale=false; // never redraw under someone who is typing
   const ids=new Set(stock.map(i=>i.id));for(const id of V.sel)if(!ids.has(id))V.sel.delete(id);
   const q=words($('#pq').value).join(' '),{k,d}=V.sort,val=i=>k==='qty'?i.qty:i[k]||null;
-  const list=stock.filter(i=>(!cv||i.cat===cv)&&(!q||words(i.name+' '+i.notes).join(' ').includes(q))).sort((a,b)=>{const x=val(a),y=val(b);return(x==null)-(y==null)||(x==null?0:d*(k==='qty'?x-y:x.localeCompare(y)))||a.name.localeCompare(b.name)});
-  V.shown=list.map(i=>i.id);const n=V.sel.size;$('#pbulk').hidden=!n;$('#pbulk').innerHTML=n?`<span>${plural(n,'food')} selected</span><button class="sm" data-a="bulkbuy">Move to buy list</button><button class="sm" data-a="bulkdel">Delete</button><button class="sm" data-a="bulknone">Clear selection</button>`:'';
+  const all=stock.filter(i=>(!cv||i.cat===cv)&&(!q||words(i.name+' '+i.notes).join(' ').includes(q))).sort((a,b)=>{const x=val(a),y=val(b);return(x==null)-(y==null)||(x==null?0:d*(k==='qty'?x-y:x.localeCompare(y)))||a.name.localeCompare(b.name)});
+  const list=paged(all);V.shown=list.map(i=>i.id);const n=V.sel.size;$('#pbulk').hidden=!n;$('#pbulk').innerHTML=n?`<span>${plural(n,'food')} selected</span><button class="sm" data-a="bulkbuy">Move to buy list</button><button class="sm" data-a="bulkdel">Delete</button><button class="sm" data-a="bulknone">Clear selection</button>`:'';
   if(!list.length){$('#plist').innerHTML=stock.length?'<p class="empty">No foods match.</p>':'<div class="empty"><b>The shelves are empty.</b>Add what is in your kitchen. Three or four foods are enough to start getting recipes.</div>';return}
   const act=document.activeElement?.dataset?.k;
   const c=(i,f,t)=>`data-cell="${f}" data-id="${E(i.id)}" data-k="${E(i.id)}:${f}" aria-label="${t} of ${E(i.name)}"`;
-  $('#plist').innerHTML=`<table><thead><tr><th style="width:34px"><input type="checkbox" class="ck" data-all aria-label="Select all"${list.every(i=>V.sel.has(i.id))?' checked':''}></th>${COLS.map(([f,t])=>`<th class="${f}"${k===f?` aria-sort="${d>0?'ascending':'descending'}"`:''}><button data-a="sort" data-v="${f}" data-k="sort:${f}">${t}</button></th>`).join('')}<th><span class="sr">Actions</span></th></tr></thead><tbody>${list.map(i=>{const dl=daysLeft(i),cl=dl==null?'':dl<0?'past':dl<=3?'soon':'';
+  $('#plist').innerHTML=`<table><thead><tr><th style="width:34px"><input type="checkbox" class="ck" data-all aria-label="Select all on this page"${list.every(i=>V.sel.has(i.id))?' checked':''}></th>${COLS.map(([f,t])=>`<th class="${f}"${k===f?` aria-sort="${d>0?'ascending':'descending'}"`:''}><button data-a="sort" data-v="${f}" data-k="sort:${f}">${t}</button></th>`).join('')}<th><span class="sr">Actions</span></th></tr></thead><tbody>${list.map(i=>{const dl=daysLeft(i),cl=dl==null?'':dl<0?'past':dl<=3?'soon':'';
     return`<tr><td><input type="checkbox" class="ck" data-sel="${E(i.id)}" data-k="${E(i.id)}:sel" aria-label="Select ${E(i.name)}"${V.sel.has(i.id)?' checked':''}></td><td><button class="nm" data-a="edit" data-id="${E(i.id)}" data-k="${E(i.id)}:name">${E(i.name)}</button></td>
      <td class="q"><input type="number" min="0" step="any" value="${i.qty??''}" ${c(i,'qty','Quantity')}><select ${c(i,'unit','Unit')}>${opts(['',...UNITS],i.unit).replace('>None<','>unit<')}</select></td><td><select ${c(i,'cat','Category')}>${opts(CATNAMES,i.cat)}</select></td>
      <td><input type="date" class="${cl}" value="${i.best}" ${c(i,'best','Best before date')}>${cl?`<span class="due ${cl}">${dayText(dl)}</span>`:''}</td><td class="notes"><input maxlength="300" value="${E(i.notes)}" ${c(i,'notes','Notes')}></td>
@@ -660,9 +668,10 @@ function renderPantry(){
   for(const b of document.querySelectorAll('[data-a=view]')){const v=b.dataset.v;b.textContent=(v==='stock'?'In stock':'To buy')+' ('+n[v]+')';b.setAttribute('aria-pressed',V.view===v)}
   const all=by(V.view),q=words($('#pq').value).join(' ');$('#pfind').hidden=all.length<8&&!q;
   const list=all.filter(i=>!q||words(i.name+' '+i.notes).join(' ').includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
-  if(!list.length){$('#plist').innerHTML=q&&all.length?`<p class="empty">Nothing here matches “${E($('#pq').value)}”.</p>`:V.view==='stock'?'<div class="empty"><b>The shelves are empty.</b>Add what is in your kitchen. Three or four foods are enough to start getting recipes.</div>':'<div class="empty"><b>Nothing to buy.</b>Foods you run out of land here, and recipes can add what they are missing.</div>';return}
+  if(!list.length){paged(list);$('#plist').innerHTML=q&&all.length?`<p class="empty">Nothing here matches “${E($('#pq').value)}”.</p>`:V.view==='stock'?'<div class="empty"><b>The shelves are empty.</b>Add what is in your kitchen. Three or four foods are enough to start getting recipes.</div>':'<div class="empty"><b>Nothing to buy.</b>Foods you run out of land here, and recipes can add what they are missing.</div>';return}
   const cats=[...new Set([...CATNAMES,...list.map(i=>i.cat)])];const soon=V.view==='stock'?list.filter(i=>daysLeft(i)!=null&&daysLeft(i)<=3).sort((a,b)=>daysLeft(a)-daysLeft(b)):[];
-  const sec=(t,l)=>l.length?`<h2>${E(t)}</h2><ul class="shelf">${l.map(itemRow).join('')}</ul>`:'';
+  const page=new Set(paged([...soon,...cats.flatMap(c=>list.filter(i=>i.cat===c&&!soon.includes(i)))]));
+  const sec=(t,l)=>(l=l.filter(i=>page.has(i))).length?`<h2>${E(t)}</h2><ul class="shelf">${l.map(itemRow).join('')}</ul>`:'';
   $('#plist').innerHTML=sec('Use first',soon)+cats.map(c=>sec(c,list.filter(i=>i.cat===c&&!soon.includes(i)))).join('')}
 function recRow(m){const o=m.total?m.have/m.total:0,full=!m.missing.length;
   const miss=full?'You have everything':'Missing '+m.missing.map(l=>l.label).slice(0,3).join(', ')+(m.missing.length>3?` and ${m.missing.length-3} more`:'');
@@ -723,7 +732,7 @@ const toBuy=i=>({...i,status:'buy',qty:null,best:''});
 function runOut(id){const n=item(id).name;ui.toast(n+' moved to your buy list',change(d=>put(d.items,toBuy(d.items.find(i=>i.id===id)),normItem)))}
 function addFood(name,status,more={}){const key=words(name).join(' '),old=S.data.items.find(i=>i.status===status&&words(i.name).join(' ')===key);
   if(old){ui.toast(`${old.name} is already ${status==='stock'?'in stock':'on your buy list'}`);return}
-  let id;const undo=change(d=>{id=put(d.items,{...more,name,status},normItem).id});V.view=status;ui.render();ui.toast(`Added ${txt(name)}. ${wide()?'':'Tap it to set quantity and date.'}`.trim(),undo)}
+  let id;const undo=change(d=>{id=put(d.items,{...more,name,status},normItem).id});V.view=status;if(status==='stock'||!wide())V.jump=id;ui.render();ui.toast(`Added ${txt(name)}. ${wide()?'':'Tap it to set quantity and date.'}`.trim(),undo)}
 const signIn=async()=>{const b=auth.blocked();if(b){sheets.account();return}try{await auth.start(auth.acc?.email)}catch(e){ui.toast(e.message)}};
 async function runAsk(){if(V.asking)return;if(!claudeKey()){V.pend=true;return sheets.key()}
   const want=txt($('#want').value);if(!want&&!S.data.items.some(i=>i.status==='stock')){ui.toast('Add some food in Pantry, or say what you feel like');return}
@@ -734,13 +743,14 @@ async function saveKey(f){const k=f.k.value.replace(/\s/g,''),b=f.querySelector(
   store.set('claudeKey',k);if(claudeKey()!==k){b.disabled=false;b.textContent='Save key';return show('This browser is blocking storage, so the key cannot be saved. Private windows often do this.')}
   const go=V.pend;dlg.close();ui.toast('Claude is connected');if(go)runAsk()}
 const acts={
-  sort(_,v){V.sort=V.sort.k===v?{k:v,d:-V.sort.d}:{k:v,d:1};renderPantry()},
+  page(_,v){V.page+=+v;renderPantry();const t=$('#pfind');if(t.getBoundingClientRect().top<0)t.scrollIntoView()},
+  sort(_,v){V.page=0;V.sort=V.sort.k===v?{k:v,d:-V.sort.d}:{k:v,d:1};renderPantry()},
   bulknone(){V.sel.clear();renderPantry()},
   bulkbuy(){const s=new Set(V.sel);V.sel.clear();ui.toast(plural(s.size,'food')+' moved to your buy list',change(d=>{for(const i of d.items.filter(i=>s.has(i.id)))put(d.items,toBuy(i),normItem)}))},
   bulkdel(){const s=new Set(V.sel);V.sel.clear();ui.toast('Deleted '+plural(s.size,'food'),change(d=>{d.items=d.items.filter(i=>!s.has(i.id))}))},
   unkey(){store.del('claudeKey');dlg.close();ui.toast('Key removed from this browser')},
   keep(id){const r=findRecipe(id);dlg.close();ui.toast('Saved '+r.name+' to Mine',change(d=>put(d.recipes,{...r,id:'r'+id.slice(1)},normRecipe)))},
-  tab(_,v){V.tab=v;ui.render();scrollTo(0,0)},view(_,v){V.view=v;$('#pq').value='';ui.render()},rview(_,v){V.rview=v;V.rid=null;ui.render()},close(){dlg.close()},signin:signIn,
+  tab(_,v){V.tab=v;ui.render();scrollTo(0,0)},view(_,v){V.view=v;V.page=0;$('#pq').value='';ui.render()},rview(_,v){V.rview=v;V.rid=null;ui.render()},close(){dlg.close()},signin:signIn,
   sync(){dlg.open&&dlg.close();if(phase==='signin')return signIn();sync()},gone:runOut,
   dec(id){const i=item(id),st=/^(g|ml)$/i.test(i.unit)?50:/^(kg|l)$/i.test(i.unit)?.25:1,q=Math.round((i.qty-st)*1000)/1000;q<=0?runOut(id):change(d=>put(d.items,{...i,qty:q},normItem))},
   inc(id){const i=item(id),st=/^(g|ml)$/i.test(i.unit)?50:/^(kg|l)$/i.test(i.unit)?.25:1;change(d=>put(d.items,{...i,qty:i.qty+st},normItem))},
@@ -761,11 +771,11 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=Obj
   if(k==='item'&&item(id)&&txt(d.name)){const c=item(id);change(x=>put(x.items,{...c,...d},normItem));ui.toast('Saved '+txt(d.name))}
   if(k==='recipe'&&txt(d.name)){change(x=>put(x.recipes,{...d,id},normRecipe));V.rview='mine';ui.render();ui.toast('Saved '+txt(d.name))}
   if(k==='cooked')ui.toast('Pantry updated',change(x=>{for(let n=0;d['i'+n];n++){const c=x.items.find(i=>i.id===d['i'+n]);if(!c)continue;if(d['g'+n]||(c.qty!=null&&num(d['q'+n])===0))put(x.items,toBuy(c),normItem);else if(c.qty!=null&&num(d['q'+n])!=null&&num(d['q'+n])!==c.qty)put(x.items,{...c,qty:d['q'+n]},normItem)}}))});
-document.addEventListener('input',e=>{if(e.target.id==='pq')renderPantry();if(e.target.id==='rq')renderRecipes()});
+document.addEventListener('input',e=>{if(e.target.id==='pq'){V.page=0;renderPantry()};if(e.target.id==='rq')renderRecipes()});
 document.addEventListener('focusout',()=>{if(V.stale)setTimeout(()=>{if(V.stale&&V.tab==='pantry')renderPantry()})});
 document.addEventListener('keydown',e=>{if(!wide()||dlg.open||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,select,textarea'))return;const t=e.key==='/'?(V.tab==='pantry'?'#pq':'#rq'):e.key.toLowerCase()==='n'&&V.tab==='pantry'?'#nm':'';if(t&&$(t).offsetParent){e.preventDefault();$(t).focus()}});
-document.addEventListener('change',e=>{const t=e.target,D=t.dataset;if(D.cell)return saveCell(t);if(t.id==='pcat')return renderPantry();if(t.id==='rtime'){V.rid=null;return renderRecipes()}
-  if('sel'in D){t.checked?V.sel.add(D.sel):V.sel.delete(D.sel);return renderPantry()}if('all'in D){V.sel=new Set(t.checked?V.shown:[]);return renderPantry()}
+document.addEventListener('change',e=>{const t=e.target,D=t.dataset;if(D.cell)return saveCell(t);if(t.id==='psize'){V.page=Math.floor(V.page*V.size/+t.value);V.size=+t.value;store.set('size',V.size);return renderPantry()}if(t.id==='pcat')V.page=0;if(t.id==='pcat')return renderPantry();if(t.id==='rtime'){V.rid=null;return renderRecipes()}
+  if('sel'in D){t.checked?V.sel.add(D.sel):V.sel.delete(D.sel);return renderPantry()}if('all'in D){for(const id of V.shown)t.checked?V.sel.add(id):V.sel.delete(id);return renderPantry()}
   if(e.target.id==='staples'){V.staples=e.target.checked;store.set('staples',V.staples);renderRecipes()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(auth.acc&&dirty())sync()}else{ui.render();queue(0)}});
 addEventListener('online',()=>queue(0));
