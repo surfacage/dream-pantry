@@ -10,7 +10,7 @@ A dreamcore pantry and recipe app in a single file, `index.html`. Phones get a c
 ## Setup
 
 1. Host `index.html` on an https address, for example GitHub Pages (Settings > Pages > Deploy from a branch > `main`, `/ (root)`).
-2. In the Azure portal, open the app registration and add the app's exact address, including the final slash (for example `https://surfacage.github.io/dream-pantry/`), under Authentication as a **Single-page application** redirect.
+2. In the Azure portal, open the app registration and add the app's exact address, including the final slash (for example `https://surfacage.github.io/pantry/`), under Authentication as a **Single-page application** redirect.
 3. Make sure the registration accepts personal Microsoft accounts, which is the only kind the app signs in.
 4. Sign in and allow access to your files.
 
