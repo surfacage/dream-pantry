@@ -55,6 +55,7 @@ h2{font:400 25px/1.15 var(--display);margin:26px 0 2px}
 .step{display:flex;align-items:center}.step button{width:44px;height:44px;border:0;background:none;font:400 27px/1 var(--display)}
 .step output{min-width:54px;text-align:center;font-weight:700;font-size:14px}
 .sm{border:1.5px solid var(--ink);background:#fff;border-radius:3px;min-height:44px;padding:0 12px;font-size:13px;font-weight:700}
+code{font-size:14px;overflow-wrap:anywhere;user-select:all}
 .links{list-style:none;margin:4px 0 0;padding:0}.links li{padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--glass) 55%,transparent);overflow-wrap:anywhere}.links a{color:var(--ink);font-weight:700}.links small{display:block;color:var(--soft)}[data-links] h3{margin-top:24px}[data-links]:empty{display:none}
 .big{display:block;font:400 25px/1.2 var(--display);margin:18px 0 8px}#ask textarea{min-height:84px}.fine{font-size:13px;color:var(--soft);margin:10px 0 8px}.err{color:var(--red);font-weight:700}
 .wait .door i{animation:ajar 1.6s ease-in-out infinite alternate}@keyframes ajar{from{transform:rotateY(0)}to{transform:rotateY(-78deg)}}.wait{display:flex;gap:16px;align-items:center;padding:28px 2px}
@@ -381,6 +382,7 @@ const CLIENT_ID='ce3b9afe-dc3d-4041-8c82-56fc544f1d47';
 const FOLDER=['Code','Recipes'];             // folder path in OneDrive
 const FILE_PREFIX='Pantry-';                 // Pantry-2026.xlsx, Pantry-2027.xlsx ...
 const TENANT='consumers';                    // personal Microsoft accounts only
+const OWNER='';                              // account code of the only person who may sign in; empty lets anyone in
 /* ----------------------------------------------------- */
 const GRAPH='https://graph.microsoft.com/v1.0';
 const SCOPES='openid profile offline_access Files.ReadWrite';
@@ -500,6 +502,9 @@ const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-')
 const rnd=()=>b64u(crypto.getRandomValues(new Uint8Array(32)));
 const redirectUri=()=>location.origin+location.pathname.replace(/index\.html$/,'');
 const oauth=(t,p)=>`https://login.microsoftonline.com/${encodeURIComponent(t)}/oauth2/v2.0/${p}`;
+// a one-way code for an account, so no name or email has to appear in public code
+const codeOf=async user=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('dream-pantry:'+user))),b=>b.toString(16).padStart(2,'0')).join('').slice(0,32);
+const PRIVATE='This app is private and only works with its owner\u2019s Microsoft account.';
 const auth={
   get acc(){return store.get('auth')},
   blocked(){if(!/^https?:$/.test(location.protocol))return'Sign-in needs the app to be on a web address. Opening the file directly is fine for trying it out.';
@@ -515,6 +520,7 @@ const auth={
     const a=await this.token({grant_type:'authorization_code',code:p.get('code'),redirect_uri:redirectUri(),code_verifier:f.verifier},f.t);
     const c=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(a.id.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0))));
     if(c.nonce!==f.nonce)throw Error('That sign-in did not match this page. Try signing in again.');
+    if(OWNER&&await codeOf(c.tid+'.'+c.sub)!==OWNER)throw Error(PRIVATE);
     store.set('auth',{...a,id:undefined,user:c.tid+'.'+c.sub,name:c.name||'',email:c.preferred_username||''});return true},
   async token(body,t){const r=await fetch(oauth(t,'token'),{method:'POST',body:new URLSearchParams({client_id:CLIENT_ID,scope:SCOPES,...body})});const j=await r.json().catch(()=>({}));
     if(!r.ok){if(body.grant_type==='refresh_token'&&r.status<500&&r.status!==429)throw new NeedSignIn('Your sign-in has expired.');throw Error(explain(j.error_description||'Microsoft sign-in failed ('+r.status+').'))}
@@ -761,6 +767,7 @@ const sheets={
    open(`<h2>Account</h2>${a?`<p>${E(a.name||'Signed in')}<br>${E(a.email)}</p>`:`<p>${b?E(b):'Sign in with your personal Microsoft account to keep your food in OneDrive and see it on every device.'}</p>`}
    ${a&&phaseMsg?`<p><b>${E(phaseMsg)}</b></p>`:''}
    <div class="row">${a?`<button class="btn go" data-a="sync">Save now</button><button class="btn" data-a="signout">Sign out</button>`:b?'':'<button class="btn go" data-a="signin">Sign in with Microsoft</button>'}</div>
+   ${a&&!OWNER&&V.code?`<h3>Account code</h3><p>Send this code to lock the app to your account.</p><p><code>${E(V.code)}</code></p><button class="btn" data-a="copycode">Copy code</button>`:''}
    <h3>Claude</h3><p>${claudeKey()?'An API key ending in '+E(claudeKey().slice(-4))+' is saved in this browser.':'No API key in this browser.'}</p><div class="row"><button class="btn" data-a="key">${claudeKey()?'Replace key':'Add key'}</button>${claudeKey()?'<button class="btn bad" data-a="unkey">Remove key</button>':''}</div>`)}};
 wideQ.addEventListener('change',()=>{if(dlg.open)dlg.close();ui.render()});
 const toBuy=i=>({...i,status:'buy',qty:null,best:''});
@@ -779,6 +786,7 @@ async function saveKey(f){const k=f.k.value.replace(/\s/g,''),b=f.querySelector(
   const go=V.pend;dlg.close();ui.toast('Claude is connected');if(go)runAsk()}
 const acts={
   page(_,v){V.page+=+v;renderPantry();const t=$('#pfind');if(t.getBoundingClientRect().top<0)t.scrollIntoView()},
+  async copycode(){try{await navigator.clipboard.writeText(V.code);dlg.close();ui.toast('Code copied')}catch{dlg.close();ui.toast('Copy failed. Open Account and select the code to copy it.')}},
   relink(id){loadLinks(id,true)},
   sort(_,v){V.page=0;V.sort=V.sort.k===v?{k:v,d:-V.sort.d}:{k:v,d:1};renderPantry()},
   bulknone(){V.sel.clear();renderPantry()},
@@ -817,5 +825,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(auth.ac
 addEventListener('online',()=>queue(0));
 addEventListener('storage',e=>{if(e.key==='dp.state'&&e.newValue){Object.assign(S,JSON.parse(e.newValue));ui.render()}});
 $('#addunit').innerHTML=opts(['',...UNITS],'').replace('>None<','>Unit<');
-(async()=>{ui.render();try{await auth.finish()}catch(e){ui.toast(e.message);S.note=e.message}ui.render();sync()})();
+(async()=>{ui.render();try{await auth.finish()}catch(e){ui.toast(e.message);S.note=e.message}
+  if(auth.acc&&crypto.subtle){V.code=await codeOf(auth.acc.user);if(OWNER&&V.code!==OWNER){store.del('auth');store.del('state');location.reload();return}} // someone else signed in before the lock
+  ui.render();sync()})();
 </script></body></html>
