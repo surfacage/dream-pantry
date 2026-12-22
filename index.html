@@ -649,7 +649,7 @@ const sheets={
   account(){const a=auth.acc,b=auth.blocked();
    open(`<h2>Account</h2>${a?`<p>${E(a.name||'Signed in')}<br>${E(a.email)}</p>`:`<p>${b?E(b):'Sign in with your personal Microsoft account to keep your food in OneDrive and see it on every device.'}</p>`}
    ${a&&phaseMsg?`<p><b>${E(phaseMsg)}</b></p>`:''}
-   <div class="row">${a?`<button class="btn go" data-a="sync">Save now</button><button class="btn" data-a="signout">Sign out</button>`:b?'':'<button class="btn go" data-a="signin">Sign in with Microsoft</button>'}<button class="btn" data-a="copyx">Download a copy</button></div>
+   <div class="row">${a?`<button class="btn go" data-a="sync">Save now</button><button class="btn" data-a="signout">Sign out</button>`:b?'':'<button class="btn go" data-a="signin">Sign in with Microsoft</button>'}</div>
    <h3>Claude</h3><p>${claudeKey()?'An API key ending in '+E(claudeKey().slice(-4))+' is saved in this browser.':'No API key in this browser.'}</p><div class="row"><button class="btn" data-a="key">${claudeKey()?'Replace key':'Add key'}</button>${claudeKey()?'<button class="btn bad" data-a="unkey">Remove key</button>':''}</div>
    ${/^https?:$/.test(location.protocol)?`<h3>Redirect address</h3><p>Sign-in works once this exact address is added to your app registration as a Single-page application redirect.</p><div class="uri">${E(redirectUri())}</div><button class="btn" data-a="copyuri">Copy address</button>`:''}`)}};
 const toBuy=i=>({...i,status:'buy',qty:null,best:''});
@@ -680,8 +680,7 @@ const acts={
   addmiss(id){const m=matchOf(findRecipe(id));const add=m.missing.filter(l=>!S.data.items.some(i=>i.status==='buy'&&l.alts.some(a=>fits(a,i))));dlg.close();
     if(!add.length)return ui.toast('Those are already on your buy list');ui.toast(plural(add.length,'item')+' added to your buy list',change(d=>{for(const l of add)put(d.items,{name:l.label[0].toUpperCase()+l.label.slice(1),status:'buy',notes:'For '+m.r.name},normItem)}))},
   signout(){if(dirty()&&!confirm('Some changes have not reached OneDrive and will be lost. Sign out anyway?'))return;clearTimeout(timer);store.del('auth');store.del('state');location.reload()},
-  async copyuri(){try{await navigator.clipboard.writeText(redirectUri());ui.toast('Address copied');dlg.close()}catch{ui.toast('Copy failed. Select the address and copy it.')}},
-  async copyx(){const u=URL.createObjectURL(new Blob([await writeXlsx(S.data)])),a=document.createElement('a');a.href=u;a.download=fileFor(new Date().getFullYear());a.click();setTimeout(()=>URL.revokeObjectURL(u),9e3)}};
+  async copyuri(){try{await navigator.clipboard.writeText(redirectUri());ui.toast('Address copied');dlg.close()}catch{ui.toast('Copy failed. Select the address and copy it.')}}};
 for(const k of['key','edit','recipe','cooked','redit','account'])acts[k]=id=>sheets[k](id);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)acts[b.dataset.a](b.dataset.id,b.dataset.v)});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
