@@ -1,6 +1,6 @@
 # Dream Pantry
 
-A mobile-friendly, dreamcore pantry and recipe app in a single file, `index.html`.
+A dreamcore pantry and recipe app in a single file, `index.html`. Phones get a compact layout; windows 1080 px and wider get an editable table and side-by-side recipes.
 
 - **Pantry:** track food you have in stock or need to buy.
 - **Recipes:** see what you can cook with what you have, and add your own recipes.

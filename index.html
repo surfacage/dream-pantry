@@ -84,13 +84,47 @@ ol{padding-left:24px;margin:8px 0 20px}ol li{margin-bottom:10px;padding-left:4px
 .in p{margin:0 0 12px}.in a{color:var(--ink);font-weight:700}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));max-width:480px;margin:auto;background:var(--ink);color:#fff;padding:8px 8px 8px 16px;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:6;border-radius:3px}
 #toast button{border:0;background:var(--lamp);color:var(--ink);font-weight:700;min-height:44px;padding:0 14px;border-radius:2px}
+@media(max-width:1079px){.w-only{display:none!important}}
+/* desktop workspace */
+@media(min-width:1080px){
+ body{display:flex;flex-direction:column;padding:0 32px 48px}
+ header,main,nav{width:100%;max-width:1360px;margin:0 auto}
+ header{height:204px;padding:18px 0 0}h1{font-size:58px;max-width:none;margin-top:12px}
+ #scene{height:380px}#scene svg{width:1300px;left:calc(50% + 190px);transform:translateX(-50%);overflow:visible}
+ nav{order:1;position:static;background:none;border:0;padding:0}main{order:2;padding:24px 28px 36px;min-height:60vh}
+ nav div{margin:0;max-width:none;gap:4px}nav button{flex:0 0 190px;min-height:54px;background:#fff;font-size:23px}
+ #notice{margin:-24px -28px 22px;padding:12px 28px}
+ #p-pantry:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:36px;align-items:start}
+ #p-recipes:not([hidden]){display:grid;grid-template-columns:minmax(380px,5fr) 7fr;gap:40px;align-items:start}
+ #p-pantry .seg{display:none}
+ #add{grid-template-columns:minmax(150px,1fr) 104px 92px auto auto;align-items:end}#add .bb{font-size:13px;display:flex;align-items:center;gap:8px;white-space:nowrap}#add .bb input{width:152px}
+ #pfind{display:grid;grid-template-columns:1fr 220px;gap:8px;margin-top:18px}
+ #rfind{flex-wrap:nowrap}#rtime{width:150px}
+ #buyside h2{margin-top:0}#buyside,#rdetail{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
+ #rdetail{border-left:5px solid var(--glass);padding:0 6px 10px 32px}#rdetail h2{font-size:38px;margin:0 0 8px}#rdetail p{margin:0 0 14px}
+ .rec{padding-left:10px}.rec:hover{background:#fff}.rec[aria-current=true]{background:#fff;box-shadow:inset 5px 0 var(--ink)}
+ #pbulk{display:flex;gap:10px;align-items:center;background:var(--lamp);padding:6px 12px;margin-top:14px}#pbulk[hidden]{display:none}#pbulk span{flex:1}
+ table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}
+ th{text-align:left;border-bottom:4px solid var(--glass);padding:0 4px;font-weight:400}th button{border:0;background:none;min-height:40px;padding:0 4px;font-weight:700;font-size:13px}
+ th[aria-sort] button::after{content:" ▲";font-size:10px}th[aria-sort=descending] button::after{content:" ▼"}
+ td{border-bottom:1px solid color-mix(in srgb,var(--glass) 60%,transparent);padding:3px 4px}tbody tr:hover{background:#fff}
+ td input:not(.ck),td select{min-height:38px;padding:4px 6px;font-size:14px;border-color:transparent;background:transparent}
+ td input:not(.ck):hover,td select:hover,td input:focus,td select:focus{border-color:#8b96c0;background:#fff}
+ td.q{white-space:nowrap}td.q input{width:68px}td.q select{width:82px}td .nm{border:0;background:none;text-align:left;font-weight:700;padding:8px 4px;overflow-wrap:anywhere}td .nm:hover{text-decoration:underline}
+ td input.soon{color:#8a4b00;font-weight:700}td input.past{color:var(--red);font-weight:700}td .due{display:block;font-size:12px;padding-left:7px}.due.soon{color:#8a4b00}.due.past{color:var(--red)}
+ .sm{min-height:36px;white-space:nowrap}
+ #toast{bottom:24px}
+}
+@media(min-width:1080px) and (max-width:1339px){.notes{display:none}#p-pantry:not([hidden]){grid-template-columns:minmax(0,1fr) 226px;gap:24px}#add .bb{font-size:0;gap:0}#add .bb input{font-size:14px;width:140px}td.q input{width:58px}td.q select{width:74px}td input[type=date]{width:128px}td{padding:3px 2px}td select{padding:4px 2px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="scene" aria-hidden="true"><svg viewBox="0 0 1200 500" preserveAspectRatio="xMidYMax slice">
 <defs><radialGradient id="glow"><stop offset="0" stop-color="#fff8c4"/><stop offset="1" stop-color="#fff8c4" stop-opacity="0"/></radialGradient></defs>
 <g class="cl c1"><path d="M40 170q10-48 62-40 28-54 84-26 52-22 66 30 50 0 46 36z"/><path d="M640 92q8-34 46-28 22-38 62-18 40-16 50 22 36 0 34 24z"/></g>
 <g class="cl c2"><path d="M880 210q10-48 62-40 28-54 84-26 52-22 66 30 50 0 46 36z"/><path d="M330 236q8-30 40-25 20-34 56-16 34-14 44 18 32 2 30 23z"/></g>
+<path class="g1" d="M-1500 400Q-380 524 1 372V520H-1500zM1199 298Q1500 206 2700 330V520H1199z"/>
 <path class="g1" d="M0 372q240-96 540-30t660-44v202H0z"/>
+<path class="g2" d="M-1500 430Q-400 534 1 430V520H-1500zM1199 352Q1500 261 2700 380V520H1199z"/>
 <path class="g2" d="M0 430q330-86 640-44t560-34v148H0z"/>
 <circle cx="745" cy="290" r="150" fill="url(#glow)"/>
 <path d="M702 384h86l64 116H602z" fill="#fff8c4" opacity=".75"/>
@@ -107,20 +141,23 @@ ol{padding-left:24px;margin:8px 0 20px}ol li{margin-bottom:10px;padding-left:4px
 <header><div class="top"><button id="acct" data-a="account">Account</button></div><h1 id="ttl"></h1></header>
 <main>
 <div id="notice" hidden></div>
-<section id="p-pantry" role="tabpanel" aria-labelledby="t-pantry">
- <form id="add" autocomplete="off"><label class="sr" for="nm">Food item</label><input id="nm" placeholder="Add a food, like eggs" maxlength="120" enterkeyhint="done"><button class="btn go">Add</button>
+<section id="p-pantry" role="tabpanel" aria-labelledby="t-pantry"><div>
+ <form id="add" autocomplete="off"><label class="sr" for="nm">Food item</label><input id="nm" placeholder="Add a food, like eggs" maxlength="120" enterkeyhint="done"><input class="w-only" name="qty" type="number" min="0" step="any" placeholder="Qty" aria-label="Quantity"><select class="w-only" name="unit" id="addunit" aria-label="Unit"></select><label class="w-only bb" title="Best before">Best before<input name="best" type="date"></label><button class="btn go">Add</button>
  <div class="to"><label><input type="radio" name="to" value="stock" checked>I have it</label><label><input type="radio" name="to" value="buy">I need to buy it</label></div></form>
  <div class="seg"><button data-a="view" data-v="stock"></button><button data-a="view" data-v="buy"></button></div>
- <div id="pfind"><label class="sr" for="pq">Find an item</label><input id="pq" type="search" placeholder="Find an item"></div>
+ <div id="pfind"><label class="sr" for="pq">Find an item</label><input id="pq" type="search" placeholder="Find an item"><select id="pcat" class="w-only" aria-label="Category"></select></div>
+ <div id="pbulk" hidden></div>
  <div id="plist"></div>
+</div><aside id="buyside" class="w-only" aria-label="To buy"></aside>
 </section>
-<section id="p-recipes" role="tabpanel" aria-labelledby="t-recipes" hidden>
+<section id="p-recipes" role="tabpanel" aria-labelledby="t-recipes" hidden><div>
  <div class="seg" style="margin-top:0"><button data-a="rview" data-v="for">For you</button><button data-a="rview" data-v="ask">Ask Claude</button><button data-a="rview" data-v="all">All</button><button data-a="rview" data-v="mine">Mine</button></div>
  <form id="ask" hidden><label for="want" class="big">What do you feel like?</label><textarea id="want" maxlength="600" placeholder="Something quick with no pork"></textarea>
  <label class="opt"><input type="checkbox" class="ck" id="only">Only use what I have</label><button class="btn go" id="askgo">Get recipes</button><p class="fine">Sends your in-stock foods and this request to Anthropic, using your API credit.</p></form>
- <div class="row" id="rfind"><div class="grow"><label class="sr" for="rq">Find a recipe or ingredient</label><input id="rq" type="search" placeholder="Find a recipe or ingredient"></div><button class="btn" data-a="redit">New recipe</button></div>
+ <div class="row" id="rfind"><div class="grow"><label class="sr" for="rq">Find a recipe or ingredient</label><input id="rq" type="search" placeholder="Find a recipe or ingredient"></div><select id="rtime" class="w-only" aria-label="Time"><option value="0">Any time</option><option value="15">Up to 15 min</option><option value="30">Up to 30 min</option><option value="45">Up to 45 min</option></select><button class="btn" data-a="redit">New recipe</button></div>
  <label class="opt" id="stl"><input type="checkbox" class="ck" id="staples">I always have salt, pepper, oil, sugar and water</label>
  <div id="rlist" aria-live="polite"></div>
+</div><aside id="rdetail" class="w-only" aria-label="Recipe"></aside>
 </section>
 </main>
 <nav><div role="tablist" aria-label="Sections"><button id="t-pantry" role="tab" data-a="tab" data-v="pantry" aria-controls="p-pantry">Pantry</button><button id="t-recipes" role="tab" data-a="tab" data-v="recipes" aria-controls="p-recipes">Recipes</button></div></nav>
@@ -576,6 +613,7 @@ async function askClaude(want,only,avoid){
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 const V={tab:'pantry',view:'stock',rview:'for',staples:store.get('staples',true)};
+const wideQ=matchMedia('(min-width:1080px)'),wide=()=>wideQ.matches;V.sort={k:'name',d:1};V.sel=new Set();
 const UNITS=['pcs','g','kg','ml','L','cup','tbsp','tsp','pack','can','jar','bottle','bunch','loaf'];
 const recipes=()=>[...S.data.recipes.map(r=>({...r,mine:true})),...BUILTIN.map((r,i)=>({id:'b'+i,name:r[0],minutes:r[1],serves:r[2],ingredients:r[3],steps:r[4],notes:''}))];
 const ideas=()=>store.get('ideas',null)||V.ideas||[];const setIdeas=l=>{V.ideas=l;store.set('ideas',l)};
@@ -592,7 +630,33 @@ function itemRow(i){const d=daysLeft(i),meta=[];
    :i.qty==null?`<button class="sm" data-a="gone" data-id="${E(i.id)}" aria-label="Ran out of ${E(i.name)}">Ran out</button>`
    :`<div class="step"><button data-a="dec" data-id="${E(i.id)}" aria-label="Less ${E(i.name)}">−</button><output>${E(qtyText(i))}</output><button data-a="inc" data-id="${E(i.id)}" aria-label="More ${E(i.name)}">+</button></div>`;
   return`<li><button class="it" data-a="edit" data-id="${E(i.id)}"><b>${E(i.name)}</b>${when}${meta.length?`<span>${meta.join(', ')}</span>`:''}</button>${act}</li>`}
+/* desktop pantry: a table you can edit in place */
+const COLS=[['name','Food'],['qty','Quantity'],['cat','Category'],['best','Best before'],['notes','Notes']];
+const busyCell=()=>{const a=document.activeElement;return a?.dataset?.cell&&(a.type==='date'||(a.tagName==='INPUT'&&a.value!==a.defaultValue))};
+function renderTable(){
+  const stock=S.data.items.filter(i=>i.status==='stock'),buy=S.data.items.filter(i=>i.status==='buy').sort((a,b)=>a.name.localeCompare(b.name));
+  $('#buyside').innerHTML=`<h2>To buy</h2>${buy.length?`<ul class="shelf">${buy.map(itemRow).join('')}</ul>`:'<p class="fine">Nothing to buy. Foods you run out of land here, and recipes can add what they are missing.</p>'}`;
+  const cats=[...new Set([...CATNAMES,...stock.map(i=>i.cat)])].filter(c=>stock.some(i=>i.cat===c)),pc=$('#pcat'),cv=cats.includes(pc.value)?pc.value:'';
+  pc.innerHTML='<option value="">All categories</option>'+cats.map(c=>`<option${c===cv?' selected':''}>${E(c)}</option>`).join('');$('#pfind').hidden=!stock.length;
+  if(busyCell()){V.stale=true;return}V.stale=false; // never redraw under someone who is typing
+  const ids=new Set(stock.map(i=>i.id));for(const id of V.sel)if(!ids.has(id))V.sel.delete(id);
+  const q=words($('#pq').value).join(' '),{k,d}=V.sort,val=i=>k==='qty'?i.qty:i[k]||null;
+  const list=stock.filter(i=>(!cv||i.cat===cv)&&(!q||words(i.name+' '+i.notes).join(' ').includes(q))).sort((a,b)=>{const x=val(a),y=val(b);return(x==null)-(y==null)||(x==null?0:d*(k==='qty'?x-y:x.localeCompare(y)))||a.name.localeCompare(b.name)});
+  V.shown=list.map(i=>i.id);const n=V.sel.size;$('#pbulk').hidden=!n;$('#pbulk').innerHTML=n?`<span>${plural(n,'food')} selected</span><button class="sm" data-a="bulkbuy">Move to buy list</button><button class="sm" data-a="bulkdel">Delete</button><button class="sm" data-a="bulknone">Clear selection</button>`:'';
+  if(!list.length){$('#plist').innerHTML=stock.length?'<p class="empty">No foods match.</p>':'<div class="empty"><b>The shelves are empty.</b>Add what is in your kitchen. Three or four foods are enough to start getting recipes.</div>';return}
+  const act=document.activeElement?.dataset?.k;
+  const c=(i,f,t)=>`data-cell="${f}" data-id="${E(i.id)}" data-k="${E(i.id)}:${f}" aria-label="${t} of ${E(i.name)}"`;
+  $('#plist').innerHTML=`<table><thead><tr><th style="width:34px"><input type="checkbox" class="ck" data-all aria-label="Select all"${list.every(i=>V.sel.has(i.id))?' checked':''}></th>${COLS.map(([f,t])=>`<th class="${f}"${k===f?` aria-sort="${d>0?'ascending':'descending'}"`:''}><button data-a="sort" data-v="${f}" data-k="sort:${f}">${t}</button></th>`).join('')}<th><span class="sr">Actions</span></th></tr></thead><tbody>${list.map(i=>{const dl=daysLeft(i),cl=dl==null?'':dl<0?'past':dl<=3?'soon':'';
+    return`<tr><td><input type="checkbox" class="ck" data-sel="${E(i.id)}" data-k="${E(i.id)}:sel" aria-label="Select ${E(i.name)}"${V.sel.has(i.id)?' checked':''}></td><td><button class="nm" data-a="edit" data-id="${E(i.id)}" data-k="${E(i.id)}:name">${E(i.name)}</button></td>
+     <td class="q"><input type="number" min="0" step="any" value="${i.qty??''}" ${c(i,'qty','Quantity')}><select ${c(i,'unit','Unit')}>${opts(['',...UNITS],i.unit).replace('>None<','>unit<')}</select></td><td><select ${c(i,'cat','Category')}>${opts(CATNAMES,i.cat)}</select></td>
+     <td><input type="date" class="${cl}" value="${i.best}" ${c(i,'best','Best before date')}>${cl?`<span class="due ${cl}">${dayText(dl)}</span>`:''}</td><td class="notes"><input maxlength="300" value="${E(i.notes)}" ${c(i,'notes','Notes')}></td>
+     <td><button class="sm" data-a="gone" data-id="${E(i.id)}" data-k="${E(i.id)}:gone" aria-label="Ran out of ${E(i.name)}">Ran out</button></td></tr>`}).join('')}</tbody></table>`;
+  if(act)[...document.querySelectorAll('#plist [data-k]')].find(e=>e.dataset.k===act)?.focus({preventScroll:true})}
+function saveCell(el){const i=item(el.dataset.id),f=el.dataset.cell,v=el.value;if(!i)return;if(f==='best'&&v&&+v.slice(0,4)<2000)return;
+  if(el.tagName==='INPUT'&&el.type!=='date')el.defaultValue=v;if(String(i[f]??'')===v)return;
+  setTimeout(()=>{const now=item(i.id);if(!now)return;f==='qty'&&num(v)===0?runOut(i.id):change(d=>put(d.items,{...now,[f]:v},normItem))})} // after focus has moved on
 function renderPantry(){
+  if(wide())return renderTable();
   const by=s=>S.data.items.filter(i=>i.status===s),n={stock:by('stock').length,buy:by('buy').length};
   for(const b of document.querySelectorAll('[data-a=view]')){const v=b.dataset.v;b.textContent=(v==='stock'?'In stock':'To buy')+' ('+n[v]+')';b.setAttribute('aria-pressed',V.view===v)}
   const all=by(V.view),q=words($('#pq').value).join(' ');$('#pfind').hidden=all.length<8&&!q;
@@ -604,11 +668,14 @@ function renderPantry(){
 function recRow(m){const o=m.total?m.have/m.total:0,full=!m.missing.length;
   const miss=full?'You have everything':'Missing '+m.missing.map(l=>l.label).slice(0,3).join(', ')+(m.missing.length>3?` and ${m.missing.length-3} more`:'');
   const soon=m.soon[0];return`<button class="rec" data-a="recipe" data-id="${E(m.r.id)}"><span class="door${full?' full':''}" style="--o:${o.toFixed(2)}" aria-hidden="true"><i></i></span><div><b>${E(m.r.name)}</b><span>${E(miss)}</span>${soon?`<span class="soon">Uses your ${E(soon.name)}, ${E(dayText(daysLeft(soon)).toLowerCase())}</span>`:''}<span>${[m.r.minutes&&m.r.minutes+' min',m.r.serves&&'serves '+m.r.serves].filter(Boolean).join(', ')}</span></div></button>`}
-function renderRecipes(){
+function renderRecipes(){drawRecipes();if(!wide())return;
+  const rows=[...document.querySelectorAll('#rlist .rec')];if(!findRecipe(V.rid))V.rid=rows[0]?.dataset.id||null;for(const r of rows)r.setAttribute('aria-current',r.dataset.id===V.rid);
+  $('#rdetail').innerHTML=V.rid?recipeHtml(V.rid):'<p class="empty">Choose a recipe to see it here.</p>'}
+function drawRecipes(){
   for(const b of document.querySelectorAll('[data-a=rview]'))b.setAttribute('aria-pressed',V.rview===b.dataset.v);$('#staples').checked=V.staples;
   const ask=V.rview==='ask';$('#ask').hidden=!ask;$('#rfind').hidden=ask;$('#askgo').disabled=!!V.asking;$('#askgo').textContent=V.asking?'Asking Claude':ideas().length?'Get new recipes':'Get recipes';
   if(ask){const l=ideas();$('#rlist').innerHTML=V.asking?'<div class="wait"><span class="door" style="--o:.3" aria-hidden="true"><i></i></span><span>Claude is looking through your shelves. This can take a little while.</span></div>':(V.askErr?`<p class="err">${E(V.askErr)}</p>`:'')+(l.length?`<h2>From Claude</h2><p class="fine">Written by AI and not tested. Check ingredients for allergies.</p>${l.map(matchOf).map(recRow).join('')}`:'');return}
-  const q=words($('#rq').value).join(' ');let ms=recipes().filter(r=>(V.rview!=='mine'||r.mine)&&(!q||words(r.name+' '+r.ingredients.join(' ')).join(' ').includes(q))).map(matchOf);
+  const q=words($('#rq').value).join(' ');let ms=recipes().filter(r=>(V.rview!=='mine'||r.mine)&&(!q||words(r.name+' '+r.ingredients.join(' ')).join(' ').includes(q))&&(!wide()||!+$('#rtime').value||(r.minutes&&r.minutes<=+$('#rtime').value))).map(matchOf);
   const rank=(a,b)=>a.missing.length-b.missing.length||b.soon.length-a.soon.length||b.real-a.real||a.r.name.localeCompare(b.r.name);
   const sec=(t,l)=>l.length?`<h2>${t}</h2>${l.map(recRow).join('')}`:'';let h='';
   if(V.rview==='for'){const u=ms.filter(m=>m.real>0).sort(rank),ready=u.filter(m=>!m.missing.length),near=u.filter(m=>m.missing.length===1||m.missing.length===2);
@@ -629,18 +696,19 @@ let toastT;ui.toast=(m,undo)=>{const t=$('#toast');t.innerHTML=`<span>${E(m)}</s
 const dlg=$('#dlg');const open=h=>{dlg.innerHTML=`<button class="x" data-a="close" aria-label="Close">×</button><div class="in">${h}</div>`;if(!dlg.open)dlg.showModal();dlg.scrollTop=0};
 dlg.addEventListener('close',()=>{V.pend=false});dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 const opts=(l,v)=>[...new Set([...l,v])].map(o=>`<option value="${E(o)}"${o===v?' selected':''}>${E(o||'None')}</option>`).join('');
+function recipeHtml(id){const r=findRecipe(id);if(!r)return'';const m=matchOf(r);
+  return `<h2>${E(r.name)}</h2><p>${[r.minutes&&r.minutes+' minutes',r.serves&&'serves '+r.serves].filter(Boolean).join(', ')}</p><ul class="ing">${m.lines.map(l=>{const past=!l.ok&&S.data.items.find(i=>i.status==='stock'&&daysLeft(i)<0&&l.alts.some(a=>fits(a,i)));
+    const by=l.items.map(i=>i.name).filter(n=>words(n).join(' ')!==l.label);return`<li class="${l.ok?'y':'n'}"><span class="sr">${l.ok?'Have: ':'Missing: '}</span>${E(l.text)}${by.length?`<small>You have ${E(by.join(', '))}</small>`:past?`<small>Yours is past its date</small>`:''}</li>`}).join('')}</ul>
+   ${m.missing.length?`<button class="btn go" data-a="addmiss" data-id="${E(id)}">Add ${plural(m.missing.length,'missing item')} to buy list</button>`:''}
+   ${r.steps.length?`<h3>Method</h3><ol>${r.steps.map(s=>`<li>${E(s)}</li>`).join('')}</ol>`:''}${r.notes?`<p>${E(r.notes)}</p>`:''}
+   <div class="row">${m.used.length?`<button class="btn" data-a="cooked" data-id="${E(id)}">I cooked this</button>`:''}${r.idea?`<button class="btn go" data-a="keep" data-id="${E(id)}">Save to Mine</button>`:''}${r.mine?`<button class="btn" data-a="redit" data-id="${E(id)}">Edit recipe</button><button class="btn bad" data-a="rdel" data-id="${E(id)}">Delete</button>`:''}</div>`}
 const sheets={
   edit(id){const i=item(id);if(!i)return;open(`<h2>${E(i.name)}</h2><form data-f="item" data-id="${E(id)}"><div class="f"><label class="w">Name<input name="name" required maxlength="120" value="${E(i.name)}"></label>
    <label>Quantity<input name="qty" type="number" inputmode="decimal" min="0" step="any" value="${i.qty??''}"></label><label>Unit<select name="unit">${opts(['',...UNITS],i.unit)}</select></label>
    <label>Where it is<select name="status"><option value="stock">In stock</option><option value="buy"${i.status==='buy'?' selected':''}>To buy</option></select></label><label>Best before<input name="best" type="date" value="${i.best}"></label>
    <label class="w">Category<select name="cat">${opts(CATNAMES,i.cat)}</select></label><label class="w">Notes<input name="notes" maxlength="300" value="${E(i.notes)}"></label></div>
    <div class="row"><button class="btn go grow">Save item</button><button type="button" class="btn bad" data-a="del" data-id="${E(id)}">Delete</button></div></form>`)},
-  recipe(id){const r=findRecipe(id);if(!r)return;const m=matchOf(r);
-   open(`<h2>${E(r.name)}</h2><p>${[r.minutes&&r.minutes+' minutes',r.serves&&'serves '+r.serves].filter(Boolean).join(', ')}</p><ul class="ing">${m.lines.map(l=>{const past=!l.ok&&S.data.items.find(i=>i.status==='stock'&&daysLeft(i)<0&&l.alts.some(a=>fits(a,i)));
-    const by=l.items.map(i=>i.name).filter(n=>words(n).join(' ')!==l.label);return`<li class="${l.ok?'y':'n'}"><span class="sr">${l.ok?'Have: ':'Missing: '}</span>${E(l.text)}${by.length?`<small>You have ${E(by.join(', '))}</small>`:past?`<small>Yours is past its date</small>`:''}</li>`}).join('')}</ul>
-   ${m.missing.length?`<button class="btn go" data-a="addmiss" data-id="${E(id)}">Add ${plural(m.missing.length,'missing item')} to buy list</button>`:''}
-   ${r.steps.length?`<h3>Method</h3><ol>${r.steps.map(s=>`<li>${E(s)}</li>`).join('')}</ol>`:''}${r.notes?`<p>${E(r.notes)}</p>`:''}
-   <div class="row">${m.used.length?`<button class="btn" data-a="cooked" data-id="${E(id)}">I cooked this</button>`:''}${r.idea?`<button class="btn go" data-a="keep" data-id="${E(id)}">Save to Mine</button>`:''}${r.mine?`<button class="btn" data-a="redit" data-id="${E(id)}">Edit recipe</button><button class="btn bad" data-a="rdel" data-id="${E(id)}">Delete</button>`:''}</div>`)},
+  recipe(id){const h=recipeHtml(id);if(h)open(h)},
   cooked(id){const r=findRecipe(id),m=matchOf(r);open(`<h2>What is left?</h2><p>Update what you used in ${E(r.name)}. Anything ticked as finished moves to your buy list.</p><form data-f="cooked"><ul class="ing">${m.used.map((i,n)=>`<li style="padding-left:0"><b>${E(i.name)}</b><div class="row">${i.qty==null?'':`<label class="grow">Left${i.unit?' ('+E(i.unit)+')':''}<input type="number" inputmode="decimal" min="0" step="any" name="q${n}" value="${i.qty}"></label>`}<label class="opt"><input class="ck" type="checkbox" name="g${n}">Finished</label><input type="hidden" name="i${n}" value="${E(i.id)}"></div></li>`).join('')}</ul><button class="btn go">Update pantry</button></form>`)},
   redit(id){const r=S.data.recipes.find(r=>r.id===id)||{name:'',ingredients:[],steps:[],notes:''};open(`<h2>${id?'Edit recipe':'New recipe'}</h2><form data-f="recipe" data-id="${E(id||'')}"><div class="f"><label class="w">Name<input name="name" required maxlength="120" value="${E(r.name)}"></label>
    <label>Serves<input name="serves" type="number" inputmode="numeric" min="0" value="${r.serves??''}"></label><label>Minutes<input name="minutes" type="number" inputmode="numeric" min="0" value="${r.minutes??''}"></label>
@@ -652,24 +720,29 @@ const sheets={
    <div class="row">${a?`<button class="btn go" data-a="sync">Save now</button><button class="btn" data-a="signout">Sign out</button>`:b?'':'<button class="btn go" data-a="signin">Sign in with Microsoft</button>'}</div>
    <h3>Claude</h3><p>${claudeKey()?'An API key ending in '+E(claudeKey().slice(-4))+' is saved in this browser.':'No API key in this browser.'}</p><div class="row"><button class="btn" data-a="key">${claudeKey()?'Replace key':'Add key'}</button>${claudeKey()?'<button class="btn bad" data-a="unkey">Remove key</button>':''}</div>
    ${/^https?:$/.test(location.protocol)?`<h3>Redirect address</h3><p>Sign-in works once this exact address is added to your app registration as a Single-page application redirect.</p><div class="uri">${E(redirectUri())}</div><button class="btn" data-a="copyuri">Copy address</button>`:''}`)}};
+wideQ.addEventListener('change',()=>{if(dlg.open)dlg.close();ui.render()});
 const toBuy=i=>({...i,status:'buy',qty:null,best:''});
 function runOut(id){const n=item(id).name;ui.toast(n+' moved to your buy list',change(d=>put(d.items,toBuy(d.items.find(i=>i.id===id)),normItem)))}
-function addFood(name,status){const key=words(name).join(' '),old=S.data.items.find(i=>i.status===status&&words(i.name).join(' ')===key);
+function addFood(name,status,more={}){const key=words(name).join(' '),old=S.data.items.find(i=>i.status===status&&words(i.name).join(' ')===key);
   if(old){ui.toast(`${old.name} is already ${status==='stock'?'in stock':'on your buy list'}`);return}
-  let id;const undo=change(d=>{id=put(d.items,{name,status},normItem).id});V.view=status;ui.render();ui.toast(`Added ${txt(name)}. Tap it to set quantity and date.`,undo)}
+  let id;const undo=change(d=>{id=put(d.items,{...more,name,status},normItem).id});V.view=status;ui.render();ui.toast(`Added ${txt(name)}. ${wide()?'':'Tap it to set quantity and date.'}`.trim(),undo)}
 const signIn=async()=>{const b=auth.blocked();if(b){sheets.account();return}try{await auth.start(auth.acc?.email)}catch(e){ui.toast(e.message)}};
 async function runAsk(){if(V.asking)return;if(!claudeKey()){V.pend=true;return sheets.key()}
   const want=txt($('#want').value);if(!want&&!S.data.items.some(i=>i.status==='stock')){ui.toast('Add some food in Pantry, or say what you feel like');return}
-  V.asking=true;V.askErr='';ui.render();try{setIdeas(await askClaude(want,$('#only').checked,ideas().map(r=>r.name)))}catch(e){V.askErr=e.message}V.asking=false;ui.render();if(V.tab==='recipes'&&V.rview==='ask'&&!dlg.open)$('#rlist').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+  V.asking=true;V.askErr='';ui.render();try{setIdeas(await askClaude(want,$('#only').checked,ideas().map(r=>r.name)));V.rid=null}catch(e){V.askErr=e.message}V.asking=false;ui.render();if(V.tab==='recipes'&&V.rview==='ask'&&!dlg.open&&!wide())$('#rlist').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 async function saveKey(f){const k=f.k.value.replace(/\s/g,''),b=f.querySelector('button'),show=m=>{const e=$('#kerr');if(e){e.textContent=m;e.hidden=!m}};
   if(!/^sk-ant-[\w-]{20,}$/.test(k))return show('That does not look like a Claude API key. It should start with sk-ant-.');
   b.disabled=true;b.textContent='Checking key';show('');try{await claude('models?limit=1',k)}catch(e){b.disabled=false;b.textContent='Save key';return show(e.message)}
   store.set('claudeKey',k);if(claudeKey()!==k){b.disabled=false;b.textContent='Save key';return show('This browser is blocking storage, so the key cannot be saved. Private windows often do this.')}
   const go=V.pend;dlg.close();ui.toast('Claude is connected');if(go)runAsk()}
 const acts={
+  sort(_,v){V.sort=V.sort.k===v?{k:v,d:-V.sort.d}:{k:v,d:1};renderPantry()},
+  bulknone(){V.sel.clear();renderPantry()},
+  bulkbuy(){const s=new Set(V.sel);V.sel.clear();ui.toast(plural(s.size,'food')+' moved to your buy list',change(d=>{for(const i of d.items.filter(i=>s.has(i.id)))put(d.items,toBuy(i),normItem)}))},
+  bulkdel(){const s=new Set(V.sel);V.sel.clear();ui.toast('Deleted '+plural(s.size,'food'),change(d=>{d.items=d.items.filter(i=>!s.has(i.id))}))},
   unkey(){store.del('claudeKey');dlg.close();ui.toast('Key removed from this browser')},
   keep(id){const r=findRecipe(id);dlg.close();ui.toast('Saved '+r.name+' to Mine',change(d=>put(d.recipes,{...r,id:'r'+id.slice(1)},normRecipe)))},
-  tab(_,v){V.tab=v;ui.render();scrollTo(0,0)},view(_,v){V.view=v;$('#pq').value='';ui.render()},rview(_,v){V.rview=v;ui.render()},close(){dlg.close()},signin:signIn,
+  tab(_,v){V.tab=v;ui.render();scrollTo(0,0)},view(_,v){V.view=v;$('#pq').value='';ui.render()},rview(_,v){V.rview=v;V.rid=null;ui.render()},close(){dlg.close()},signin:signIn,
   sync(){dlg.open&&dlg.close();if(phase==='signin')return signIn();sync()},gone:runOut,
   dec(id){const i=item(id),st=/^(g|ml)$/i.test(i.unit)?50:/^(kg|l)$/i.test(i.unit)?.25:1,q=Math.round((i.qty-st)*1000)/1000;q<=0?runOut(id):change(d=>put(d.items,{...i,qty:q},normItem))},
   inc(id){const i=item(id),st=/^(g|ml)$/i.test(i.unit)?50:/^(kg|l)$/i.test(i.unit)?.25:1;change(d=>put(d.items,{...i,qty:i.qty+st},normItem))},
@@ -682,18 +755,24 @@ const acts={
   signout(){if(dirty()&&!confirm('Some changes have not reached OneDrive and will be lost. Sign out anyway?'))return;clearTimeout(timer);store.del('auth');store.del('state');location.reload()},
   async copyuri(){try{await navigator.clipboard.writeText(redirectUri());ui.toast('Address copied');dlg.close()}catch{ui.toast('Copy failed. Select the address and copy it.')}}};
 for(const k of['key','edit','recipe','cooked','redit','account'])acts[k]=id=>sheets[k](id);
+acts.recipe=id=>{if(!wide())return sheets.recipe(id);V.rid=id;renderRecipes();$('#rdetail').scrollTop=0};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)acts[b.dataset.a](b.dataset.id,b.dataset.v)});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
-  if(f.id==='add'){const n=txt($('#nm').value);if(n){addFood(n,d.to);$('#nm').value=''}$('#nm').focus();return}
+  if(f.id==='add'){const n=txt($('#nm').value);if(n){addFood(n,d.to,wide()?{qty:d.qty,unit:d.unit,best:d.best}:{});const to=d.to;f.reset();f.to.value=to}$('#nm').focus();return}
   if(f.id==='ask'){document.activeElement?.blur();runAsk();return}if(f.dataset.f==='key'){saveKey(f);return}
   const k=f.dataset.f,id=f.dataset.id;dlg.close();
   if(k==='item'&&item(id)&&txt(d.name)){const c=item(id);change(x=>put(x.items,{...c,...d},normItem));ui.toast('Saved '+txt(d.name))}
   if(k==='recipe'&&txt(d.name)){change(x=>put(x.recipes,{...d,id},normRecipe));V.rview='mine';ui.render();ui.toast('Saved '+txt(d.name))}
   if(k==='cooked')ui.toast('Pantry updated',change(x=>{for(let n=0;d['i'+n];n++){const c=x.items.find(i=>i.id===d['i'+n]);if(!c)continue;if(d['g'+n]||(c.qty!=null&&num(d['q'+n])===0))put(x.items,toBuy(c),normItem);else if(c.qty!=null&&num(d['q'+n])!=null&&num(d['q'+n])!==c.qty)put(x.items,{...c,qty:d['q'+n]},normItem)}}))});
 document.addEventListener('input',e=>{if(e.target.id==='pq')renderPantry();if(e.target.id==='rq')renderRecipes()});
-document.addEventListener('change',e=>{if(e.target.id==='staples'){V.staples=e.target.checked;store.set('staples',V.staples);renderRecipes()}});
+document.addEventListener('focusout',()=>{if(V.stale)setTimeout(()=>{if(V.stale&&V.tab==='pantry')renderPantry()})});
+document.addEventListener('keydown',e=>{if(!wide()||dlg.open||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,select,textarea'))return;const t=e.key==='/'?(V.tab==='pantry'?'#pq':'#rq'):e.key.toLowerCase()==='n'&&V.tab==='pantry'?'#nm':'';if(t&&$(t).offsetParent){e.preventDefault();$(t).focus()}});
+document.addEventListener('change',e=>{const t=e.target,D=t.dataset;if(D.cell)return saveCell(t);if(t.id==='pcat')return renderPantry();if(t.id==='rtime'){V.rid=null;return renderRecipes()}
+  if('sel'in D){t.checked?V.sel.add(D.sel):V.sel.delete(D.sel);return renderPantry()}if('all'in D){V.sel=new Set(t.checked?V.shown:[]);return renderPantry()}
+  if(e.target.id==='staples'){V.staples=e.target.checked;store.set('staples',V.staples);renderRecipes()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(auth.acc&&dirty())sync()}else{ui.render();queue(0)}});
 addEventListener('online',()=>queue(0));
 addEventListener('storage',e=>{if(e.key==='dp.state'&&e.newValue){Object.assign(S,JSON.parse(e.newValue));ui.render()}});
+$('#addunit').innerHTML=opts(['',...UNITS],'').replace('>None<','>Unit<');
 (async()=>{ui.render();try{await auth.finish()}catch(e){ui.toast(e.message);S.note=e.message}ui.render();sync()})();
 </script></body></html>
