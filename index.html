@@ -43,7 +43,7 @@ textarea{min-height:120px;line-height:1.5}
 #add .to{grid-column:1/-1;display:flex;gap:20px;font-size:14px;align-items:center}
 .to label{display:flex;align-items:center;gap:8px;min-height:36px}.to input,.ck{width:20px;min-height:20px;height:20px;margin:0;accent-color:var(--ink);flex:none}
 .seg{display:flex;margin:18px 0 10px;border-bottom:4px solid var(--glass)}
-.seg button{flex:1;border:0;background:none;min-height:46px;padding:4px;color:var(--soft)}
+.seg button{flex:1 1 auto;border:0;background:none;min-height:46px;padding:4px;color:var(--soft)}
 .seg button[aria-pressed=true]{background:var(--glass);color:var(--ink);font-weight:700;border-radius:3px 3px 0 0}
 h2{font:400 25px/1.15 var(--display);margin:26px 0 2px}
 /* shelves: items stand on a glass edge */
@@ -55,6 +55,8 @@ h2{font:400 25px/1.15 var(--display);margin:26px 0 2px}
 .step{display:flex;align-items:center}.step button{width:44px;height:44px;border:0;background:none;font:400 27px/1 var(--display)}
 .step output{min-width:54px;text-align:center;font-weight:700;font-size:14px}
 .sm{border:1.5px solid var(--ink);background:#fff;border-radius:3px;min-height:44px;padding:0 12px;font-size:13px;font-weight:700}
+.big{display:block;font:400 25px/1.2 var(--display);margin:18px 0 8px}#ask textarea{min-height:84px}.fine{font-size:13px;color:var(--soft);margin:10px 0 8px}.err{color:var(--red);font-weight:700}
+.wait .door i{animation:ajar 1.6s ease-in-out infinite alternate}@keyframes ajar{from{transform:rotateY(0)}to{transform:rotateY(-78deg)}}.wait{display:flex;gap:16px;align-items:center;padding:28px 2px}
 .empty{padding:26px 4px;color:var(--soft)}.empty b{display:block;font:400 25px/1.2 var(--display);color:var(--ink);margin-bottom:6px}
 /* recipe doors: how far open = how much you already have */
 .rec{display:flex;align-items:center;gap:16px;width:100%;text-align:left;border:0;background:none;padding:12px 2px;min-height:84px;border-bottom:1px solid var(--glass)}
@@ -113,10 +115,12 @@ ol{padding-left:24px;margin:8px 0 20px}ol li{margin-bottom:10px;padding-left:4px
  <div id="plist"></div>
 </section>
 <section id="p-recipes" role="tabpanel" aria-labelledby="t-recipes" hidden>
- <div class="seg" style="margin-top:0"><button data-a="rview" data-v="for">For you</button><button data-a="rview" data-v="all">All</button><button data-a="rview" data-v="mine">Mine</button></div>
- <div class="row"><div class="grow"><label class="sr" for="rq">Find a recipe or ingredient</label><input id="rq" type="search" placeholder="Find a recipe or ingredient"></div><button class="btn" data-a="redit">New recipe</button></div>
- <label class="opt"><input type="checkbox" class="ck" id="staples">I always have salt, pepper, oil, sugar and water</label>
- <div id="rlist"></div>
+ <div class="seg" style="margin-top:0"><button data-a="rview" data-v="for">For you</button><button data-a="rview" data-v="ask">Ask Claude</button><button data-a="rview" data-v="all">All</button><button data-a="rview" data-v="mine">Mine</button></div>
+ <form id="ask" hidden><label for="want" class="big">What do you feel like?</label><textarea id="want" maxlength="600" placeholder="Something quick with no pork"></textarea>
+ <label class="opt"><input type="checkbox" class="ck" id="only">Only use what I have</label><button class="btn go" id="askgo">Get recipes</button><p class="fine">Sends your in-stock foods and this request to Anthropic, using your API credit.</p></form>
+ <div class="row" id="rfind"><div class="grow"><label class="sr" for="rq">Find a recipe or ingredient</label><input id="rq" type="search" placeholder="Find a recipe or ingredient"></div><button class="btn" data-a="redit">New recipe</button></div>
+ <label class="opt" id="stl"><input type="checkbox" class="ck" id="staples">I always have salt, pepper, oil, sugar and water</label>
+ <div id="rlist" aria-live="polite"></div>
 </section>
 </main>
 <nav><div role="tablist" aria-label="Sections"><button id="t-pantry" role="tab" data-a="tab" data-v="pantry" aria-controls="p-pantry">Pantry</button><button id="t-recipes" role="tab" data-a="tab" data-v="recipes" aria-controls="p-recipes">Recipes</button></div></nav>
@@ -534,12 +538,50 @@ function change(fn){const before=S.data;S.data={items:[...S.data.items],recipes:
   const now=new Date().toISOString(),fix=(a,b)=>b.map(x=>same(a.find(y=>y.id===x.id),x)?x:{...x,updated:now});const was=S.data;S.data={items:fix(was.items,before.items),recipes:fix(was.recipes,before.recipes)};persist();ui.render();queue()}}
 function put(list,rec,norm){const v=norm({...rec,updated:new Date().toISOString()}),i=list.findIndex(x=>x.id===v.id);if(i<0)list.push(v);else list[i]=v;return v}
 
+/* ---------- Ask Claude: calls the Claude API straight from this browser with the person's own key ---------- */
+const CLAUDE_MODEL='claude-haiku-5-5',CLAUDE_URL='https://api.anthropic.com/v1/';
+const claudeKey=()=>store.get('claudeKey',''); // kept in this browser only: never in the workbook, never in the code
+const IDEA_SCHEMA={type:'object',additionalProperties:false,required:['recipes'],properties:{recipes:{type:'array',items:{type:'object',additionalProperties:false,required:['name','serves','minutes','ingredients','steps'],
+  properties:{name:{type:'string'},serves:{type:'integer'},minutes:{type:'integer'},ingredients:{type:'array',items:{type:'string'}},steps:{type:'array',items:{type:'string'}}}}}}};
+const IDEA_SYSTEM=`You suggest home-cooking recipes from the food someone already has.
+- Suggest 4 different recipes that are realistic, taste good and suit the request. Follow any allergy, diet or dislike in the request strictly, including in sauces and garnishes.
+- Prefer foods that need using soonest. Do not force every food into a dish.
+- Use the pantry names for foods they have, so the app can match them.
+- Write each ingredient as one short line with a metric or spoon quantity first, like "500 g chicken thighs" or "2 cloves garlic, crushed". End a line with "(optional)" when the dish works without it.
+- Write steps as short plain sentences without numbers. Give safe cooking cues for meat, fish, eggs and reheated rice.
+- "minutes" is the total time including waiting.
+- If the request is not about food, suggest recipes from the pantry anyway.`;
+function claudeError(status,j){const m=j?.error?.message||'';
+  if(status===401&&/CORS/i.test(m))return'Your Claude organisation blocks calls from browsers, so this key cannot be used here.';
+  if(status===401)return'Claude did not accept this key. Check that it was copied in full and has not been deleted.';
+  if(status===402||/credit balance|billing/i.test(m))return'Your Claude credit has run out. Add more on the Billing page of the Claude Console.';
+  if(/spend|usage limit/i.test(m)||j?.error?.details?.error_code==='enforced_spend_limit_reached')return'You have reached your Claude spending limit. You can change it in the Claude Console.';
+  if(status===403)return'This key is not allowed to do that. Check its permissions in the Claude Console.';
+  if(status===429)return'Too many requests just now. Wait a minute and try again.';
+  if(status>=500)return'Claude is busy right now. Try again in a minute.';
+  return m||'Claude returned an error ('+status+').'}
+async function claude(path,key,body){const c=new AbortController(),t=setTimeout(()=>c.abort(),120000);
+  try{const r=await fetch(CLAUDE_URL+path,{method:body?'POST':'GET',cache:'no-store',signal:c.signal,headers:{'x-api-key':key,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true',...(body&&{'content-type':'application/json'})},body:body&&JSON.stringify(body)});
+    const j=await r.json().catch(()=>null);if(!r.ok)throw Error(claudeError(r.status,j));return j}
+  catch(e){if(e.name==='AbortError')throw Error('Claude took too long to answer. Try again.');if(e instanceof TypeError)throw Error('Claude could not be reached. Check your connection and try again.');throw e}
+  finally{clearTimeout(t)}}
+async function askClaude(want,only,avoid){
+  const stock=S.data.items.filter(i=>i.status==='stock'&&!(daysLeft(i)<0)).map(i=>{const d=daysLeft(i);return{food:i.name,...(i.qty!=null&&{amount:[i.qty,i.unit].filter(Boolean).join(' ')}),...(d!=null&&{days_left:d})}});
+  const ask={pantry:stock,also_have:V.staples?STAPLES:[],shopping:only?'Every required ingredient must come from pantry or also_have.':'Each recipe may need up to 2 foods they do not have.',request:want||'No special request.',...(avoid.length&&{already_suggested:avoid})};
+  const j=await claude('messages',claudeKey(),{model:CLAUDE_MODEL,max_tokens:12000,system:IDEA_SYSTEM,messages:[{role:'user',content:JSON.stringify(ask)}],output_config:{format:{type:'json_schema',schema:IDEA_SCHEMA}}});
+  if(j.stop_reason!=='end_turn')throw Error(j.stop_reason==='refusal'?'Claude declined that request. Try wording it differently.':'The answer was cut short. Try again.');
+  let out;try{out=JSON.parse(j.content.filter(b=>b.type==='text').map(b=>b.text).join(''))}catch{throw Error('Claude sent an answer the app could not read. Try again.')}
+  const list=(out.recipes||[]).map(r=>({...normRecipe({...r,id:'c'+uid()}),steps:lines(r.steps).map(s=>s.replace(/^\d+[.)]\s+/,''))})).filter(r=>r.name&&r.ingredients.length);
+  if(!list.length)throw Error('Claude had no recipes for that. Try a different request.');return list}
+
 /* ---------- interface ---------- */
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 const V={tab:'pantry',view:'stock',rview:'for',staples:store.get('staples',true)};
 const UNITS=['pcs','g','kg','ml','L','cup','tbsp','tsp','pack','can','jar','bottle','bunch','loaf'];
 const recipes=()=>[...S.data.recipes.map(r=>({...r,mine:true})),...BUILTIN.map((r,i)=>({id:'b'+i,name:r[0],minutes:r[1],serves:r[2],ingredients:r[3],steps:r[4],notes:''}))];
+const ideas=()=>store.get('ideas',null)||V.ideas||[];const setIdeas=l=>{V.ideas=l;store.set('ideas',l)};
+const findRecipe=id=>recipes().find(r=>r.id===id)||ideas().map(r=>({...r,idea:true})).find(r=>r.id===id);
 const item=id=>S.data.items.find(i=>i.id===id);
 const matchOf=r=>matchRecipe(r,S.data.items,V.staples);
 const dayText=d=>d<0?(d===-1?'1 day past its date':-d+' days past its date'):d===0?'Use today':d===1?'Use by tomorrow':'Use in '+d+' days';
@@ -566,6 +608,8 @@ function recRow(m){const o=m.total?m.have/m.total:0,full=!m.missing.length;
   const soon=m.soon[0];return`<button class="rec" data-a="recipe" data-id="${E(m.r.id)}"><span class="door${full?' full':''}" style="--o:${o.toFixed(2)}" aria-hidden="true"><i></i></span><div><b>${E(m.r.name)}</b><span>${E(miss)}</span>${soon?`<span class="soon">Uses your ${E(soon.name)}, ${E(dayText(daysLeft(soon)).toLowerCase())}</span>`:''}<span>${[m.r.minutes&&m.r.minutes+' min',m.r.serves&&'serves '+m.r.serves].filter(Boolean).join(', ')}</span></div></button>`}
 function renderRecipes(){
   for(const b of document.querySelectorAll('[data-a=rview]'))b.setAttribute('aria-pressed',V.rview===b.dataset.v);$('#staples').checked=V.staples;
+  const ask=V.rview==='ask';$('#ask').hidden=!ask;$('#rfind').hidden=ask;$('#askgo').disabled=!!V.asking;$('#askgo').textContent=V.asking?'Asking Claude':ideas().length?'Get new recipes':'Get recipes';
+  if(ask){const l=ideas();$('#rlist').innerHTML=V.asking?'<div class="wait"><span class="door" style="--o:.3" aria-hidden="true"><i></i></span><span>Claude is looking through your shelves. This can take a little while.</span></div>':(V.askErr?`<p class="err">${E(V.askErr)}</p>`:'')+(l.length?`<h2>From Claude</h2><p class="fine">Written by AI and not tested. Check ingredients for allergies.</p>${l.map(matchOf).map(recRow).join('')}`:'');return}
   const q=words($('#rq').value).join(' ');let ms=recipes().filter(r=>(V.rview!=='mine'||r.mine)&&(!q||words(r.name+' '+r.ingredients.join(' ')).join(' ').includes(q))).map(matchOf);
   const rank=(a,b)=>a.missing.length-b.missing.length||b.soon.length-a.soon.length||b.real-a.real||a.r.name.localeCompare(b.r.name);
   const sec=(t,l)=>l.length?`<h2>${t}</h2>${l.map(recRow).join('')}`:'';let h='';
@@ -585,7 +629,7 @@ let toastT;ui.toast=(m,undo)=>{const t=$('#toast');t.innerHTML=`<span>${E(m)}</s
 
 /* sheets */
 const dlg=$('#dlg');const open=h=>{dlg.innerHTML=`<button class="x" data-a="close" aria-label="Close">×</button><div class="in">${h}</div>`;if(!dlg.open)dlg.showModal();dlg.scrollTop=0};
-dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+dlg.addEventListener('close',()=>{V.pend=false});dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 const opts=(l,v)=>[...new Set([...l,v])].map(o=>`<option value="${E(o)}"${o===v?' selected':''}>${E(o||'None')}</option>`).join('');
 const sheets={
   edit(id){const i=item(id);if(!i)return;open(`<h2>${E(i.name)}</h2><form data-f="item" data-id="${E(id)}"><div class="f"><label class="w">Name<input name="name" required maxlength="120" value="${E(i.name)}"></label>
@@ -593,19 +637,21 @@ const sheets={
    <label>Where it is<select name="status"><option value="stock">In stock</option><option value="buy"${i.status==='buy'?' selected':''}>To buy</option></select></label><label>Best before<input name="best" type="date" value="${i.best}"></label>
    <label class="w">Category<select name="cat">${opts(CATNAMES,i.cat)}</select></label><label class="w">Notes<input name="notes" maxlength="300" value="${E(i.notes)}"></label></div>
    <div class="row"><button class="btn go grow">Save item</button><button type="button" class="btn bad" data-a="del" data-id="${E(id)}">Delete</button></div></form>`)},
-  recipe(id){const r=recipes().find(r=>r.id===id);if(!r)return;const m=matchOf(r);
+  recipe(id){const r=findRecipe(id);if(!r)return;const m=matchOf(r);
    open(`<h2>${E(r.name)}</h2><p>${[r.minutes&&r.minutes+' minutes',r.serves&&'serves '+r.serves].filter(Boolean).join(', ')}</p><ul class="ing">${m.lines.map(l=>{const past=!l.ok&&S.data.items.find(i=>i.status==='stock'&&daysLeft(i)<0&&l.alts.some(a=>fits(a,i)));
     const by=l.items.map(i=>i.name).filter(n=>words(n).join(' ')!==l.label);return`<li class="${l.ok?'y':'n'}"><span class="sr">${l.ok?'Have: ':'Missing: '}</span>${E(l.text)}${by.length?`<small>You have ${E(by.join(', '))}</small>`:past?`<small>Yours is past its date</small>`:''}</li>`}).join('')}</ul>
    ${m.missing.length?`<button class="btn go" data-a="addmiss" data-id="${E(id)}">Add ${plural(m.missing.length,'missing item')} to buy list</button>`:''}
    ${r.steps.length?`<h3>Method</h3><ol>${r.steps.map(s=>`<li>${E(s)}</li>`).join('')}</ol>`:''}${r.notes?`<p>${E(r.notes)}</p>`:''}
-   <div class="row">${m.used.length?`<button class="btn" data-a="cooked" data-id="${E(id)}">I cooked this</button>`:''}${r.mine?`<button class="btn" data-a="redit" data-id="${E(id)}">Edit recipe</button><button class="btn bad" data-a="rdel" data-id="${E(id)}">Delete</button>`:''}</div>`)},
-  cooked(id){const r=recipes().find(r=>r.id===id),m=matchOf(r);open(`<h2>What is left?</h2><p>Update what you used in ${E(r.name)}. Anything ticked as finished moves to your buy list.</p><form data-f="cooked"><ul class="ing">${m.used.map((i,n)=>`<li style="padding-left:0"><b>${E(i.name)}</b><div class="row">${i.qty==null?'':`<label class="grow">Left${i.unit?' ('+E(i.unit)+')':''}<input type="number" inputmode="decimal" min="0" step="any" name="q${n}" value="${i.qty}"></label>`}<label class="opt"><input class="ck" type="checkbox" name="g${n}">Finished</label><input type="hidden" name="i${n}" value="${E(i.id)}"></div></li>`).join('')}</ul><button class="btn go">Update pantry</button></form>`)},
+   <div class="row">${m.used.length?`<button class="btn" data-a="cooked" data-id="${E(id)}">I cooked this</button>`:''}${r.idea?`<button class="btn go" data-a="keep" data-id="${E(id)}">Save to Mine</button>`:''}${r.mine?`<button class="btn" data-a="redit" data-id="${E(id)}">Edit recipe</button><button class="btn bad" data-a="rdel" data-id="${E(id)}">Delete</button>`:''}</div>`)},
+  cooked(id){const r=findRecipe(id),m=matchOf(r);open(`<h2>What is left?</h2><p>Update what you used in ${E(r.name)}. Anything ticked as finished moves to your buy list.</p><form data-f="cooked"><ul class="ing">${m.used.map((i,n)=>`<li style="padding-left:0"><b>${E(i.name)}</b><div class="row">${i.qty==null?'':`<label class="grow">Left${i.unit?' ('+E(i.unit)+')':''}<input type="number" inputmode="decimal" min="0" step="any" name="q${n}" value="${i.qty}"></label>`}<label class="opt"><input class="ck" type="checkbox" name="g${n}">Finished</label><input type="hidden" name="i${n}" value="${E(i.id)}"></div></li>`).join('')}</ul><button class="btn go">Update pantry</button></form>`)},
   redit(id){const r=S.data.recipes.find(r=>r.id===id)||{name:'',ingredients:[],steps:[],notes:''};open(`<h2>${id?'Edit recipe':'New recipe'}</h2><form data-f="recipe" data-id="${E(id||'')}"><div class="f"><label class="w">Name<input name="name" required maxlength="120" value="${E(r.name)}"></label>
    <label>Serves<input name="serves" type="number" inputmode="numeric" min="0" value="${r.serves??''}"></label><label>Minutes<input name="minutes" type="number" inputmode="numeric" min="0" value="${r.minutes??''}"></label>
    <label class="w">Ingredients, one per line<textarea name="ingredients" required placeholder="500 g chicken thighs&#10;2 onions&#10;Parsley (optional)">${E(r.ingredients.join('\n'))}</textarea></label><label class="w">Steps, one per line<textarea name="steps">${E(r.steps.join('\n'))}</textarea></label><label class="w">Notes<input name="notes" value="${E(r.notes)}"></label></div><button class="btn go">Save recipe</button></form>`)},
+  key(){open(`<h2>Connect Claude</h2><p>Paste an API key from the <a href="https://platform.claude.com" target="_blank" rel="noopener">Claude Console</a>. You only do this once in each browser.</p><form data-f="key"><div class="f"><label class="w">API key<input name="k" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-"></label></div><p class="err" id="kerr" role="alert" hidden></p><button class="btn go">Save key</button></form><p class="fine">The key is kept in this browser and sent only to Anthropic. It is not saved to OneDrive. Do not add it on a shared computer.</p>`)},
   account(){const a=auth.acc,b=auth.blocked(),t=tenant(),std=['common','consumers','organizations'].includes(t);
    open(`<h2>Account</h2>${a?`<p>${E(a.name||'Signed in')}<br>${E(a.email)}</p>`:`<p>${b?E(b):'Sign in to keep your food in OneDrive and see it on every device.'}</p>`}
    ${a&&phaseMsg?`<p><b>${E(phaseMsg)}</b></p>`:''}
+   <h3>Claude</h3><p>${claudeKey()?'An API key ending in '+E(claudeKey().slice(-4))+' is saved in this browser.':'No API key in this browser.'}</p><div class="row"><button class="btn" data-a="key">${claudeKey()?'Replace key':'Add key'}</button>${claudeKey()?'<button class="btn bad" data-a="unkey">Remove key</button>':''}</div>
    <h3>Workbook</h3><p>${S.file?.url?`<a href="${E(S.file.url)}" target="_blank" rel="noopener">${E(S.file.name)}</a>`:fileFor(new Date().getFullYear())} in OneDrive / ${E(FOLDER.join(' / '))}. A new one starts the first time you open the app each year, with everything carried over.</p>
    <div class="row">${a?`<button class="btn go" data-a="sync">Save now</button><button class="btn" data-a="signout">Sign out</button>`:b?'':'<button class="btn go" data-a="signin">Sign in with Microsoft</button>'}<button class="btn" data-a="copyx">Download a copy</button></div>
    ${a?'':`<h3>Account type</h3><form data-f="tenant"><div class="f"><label class="w">Accounts this app accepts<select name="t"><option value="common">Personal, work or school</option><option value="consumers"${t==='consumers'?' selected':''}>Personal</option><option value="organizations"${t==='organizations'?' selected':''}>Work or school</option><option value="id"${std?'':' selected'}>One organisation</option></select></label><label class="w" id="tid"${std?' hidden':''}>Tenant ID<input name="id" value="${std?'':E(t)}"></label></div></form>`}
@@ -616,7 +662,17 @@ function addFood(name,status){const key=words(name).join(' '),old=S.data.items.f
   if(old){ui.toast(`${old.name} is already ${status==='stock'?'in stock':'on your buy list'}`);return}
   let id;const undo=change(d=>{id=put(d.items,{name,status},normItem).id});V.view=status;ui.render();ui.toast(`Added ${txt(name)}. Tap it to set quantity and date.`,undo)}
 const signIn=async()=>{const b=auth.blocked();if(b){sheets.account();return}try{await auth.start(auth.acc?.email)}catch(e){ui.toast(e.message)}};
+async function runAsk(){if(V.asking)return;if(!claudeKey()){V.pend=true;return sheets.key()}
+  const want=txt($('#want').value);if(!want&&!S.data.items.some(i=>i.status==='stock')){ui.toast('Add some food in Pantry, or say what you feel like');return}
+  V.asking=true;V.askErr='';ui.render();try{setIdeas(await askClaude(want,$('#only').checked,ideas().map(r=>r.name)))}catch(e){V.askErr=e.message}V.asking=false;ui.render();if(V.tab==='recipes'&&V.rview==='ask'&&!dlg.open)$('#rlist').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+async function saveKey(f){const k=f.k.value.replace(/\s/g,''),b=f.querySelector('button'),show=m=>{const e=$('#kerr');if(e){e.textContent=m;e.hidden=!m}};
+  if(!/^sk-ant-[\w-]{20,}$/.test(k))return show('That does not look like a Claude API key. It should start with sk-ant-.');
+  b.disabled=true;b.textContent='Checking key';show('');try{await claude('models?limit=1',k)}catch(e){b.disabled=false;b.textContent='Save key';return show(e.message)}
+  store.set('claudeKey',k);if(claudeKey()!==k){b.disabled=false;b.textContent='Save key';return show('This browser is blocking storage, so the key cannot be saved. Private windows often do this.')}
+  const go=V.pend;dlg.close();ui.toast('Claude is connected');if(go)runAsk()}
 const acts={
+  unkey(){store.del('claudeKey');dlg.close();ui.toast('Key removed from this browser')},
+  keep(id){const r=findRecipe(id);dlg.close();ui.toast('Saved '+r.name+' to Mine',change(d=>put(d.recipes,{...r,id:'r'+id.slice(1)},normRecipe)))},
   tab(_,v){V.tab=v;ui.render();scrollTo(0,0)},view(_,v){V.view=v;$('#pq').value='';ui.render()},rview(_,v){V.rview=v;ui.render()},close(){dlg.close()},signin:signIn,
   sync(){dlg.open&&dlg.close();if(phase==='signin')return signIn();sync()},gone:runOut,
   dec(id){const i=item(id),st=/^(g|ml)$/i.test(i.unit)?50:/^(kg|l)$/i.test(i.unit)?.25:1,q=Math.round((i.qty-st)*1000)/1000;q<=0?runOut(id):change(d=>put(d.items,{...i,qty:q},normItem))},
@@ -625,15 +681,16 @@ const acts={
     ui.toast(i.name+' is in stock',change(d=>{if(old){d.items=d.items.filter(x=>x.id!==id);put(d.items,{...old,qty:old.qty==null||i.qty==null?old.qty:old.qty+i.qty},normItem)}else put(d.items,{...i,status:'stock',added:today()},normItem)}))},
   del(id){const n=item(id)?.name;dlg.close();ui.toast('Deleted '+n,change(d=>{d.items=d.items.filter(i=>i.id!==id)}))},
   rdel(id){const n=S.data.recipes.find(r=>r.id===id)?.name;dlg.close();ui.toast('Deleted '+n,change(d=>{d.recipes=d.recipes.filter(i=>i.id!==id)}))},
-  addmiss(id){const m=matchOf(recipes().find(r=>r.id===id));const add=m.missing.filter(l=>!S.data.items.some(i=>i.status==='buy'&&l.alts.some(a=>fits(a,i))));dlg.close();
+  addmiss(id){const m=matchOf(findRecipe(id));const add=m.missing.filter(l=>!S.data.items.some(i=>i.status==='buy'&&l.alts.some(a=>fits(a,i))));dlg.close();
     if(!add.length)return ui.toast('Those are already on your buy list');ui.toast(plural(add.length,'item')+' added to your buy list',change(d=>{for(const l of add)put(d.items,{name:l.label[0].toUpperCase()+l.label.slice(1),status:'buy',notes:'For '+m.r.name},normItem)}))},
   signout(){if(dirty()&&!confirm('Some changes have not reached OneDrive and will be lost. Sign out anyway?'))return;clearTimeout(timer);store.del('auth');store.del('state');location.reload()},
   async copyuri(){try{await navigator.clipboard.writeText(redirectUri());ui.toast('Address copied');dlg.close()}catch{ui.toast('Copy failed. Select the address and copy it.')}},
   async copyx(){const u=URL.createObjectURL(new Blob([await writeXlsx(S.data)])),a=document.createElement('a');a.href=u;a.download=fileFor(new Date().getFullYear());a.click();setTimeout(()=>URL.revokeObjectURL(u),9e3)}};
-for(const k of['edit','recipe','cooked','redit','account'])acts[k]=id=>sheets[k](id);
+for(const k of['key','edit','recipe','cooked','redit','account'])acts[k]=id=>sheets[k](id);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)acts[b.dataset.a](b.dataset.id,b.dataset.v)});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
   if(f.id==='add'){const n=txt($('#nm').value);if(n){addFood(n,d.to);$('#nm').value=''}$('#nm').focus();return}
+  if(f.id==='ask'){document.activeElement?.blur();runAsk();return}if(f.dataset.f==='key'){saveKey(f);return}
   const k=f.dataset.f,id=f.dataset.id;if(k==='tenant')return;dlg.close();
   if(k==='item'&&item(id)&&txt(d.name)){const c=item(id);change(x=>put(x.items,{...c,...d},normItem));ui.toast('Saved '+txt(d.name))}
   if(k==='recipe'&&txt(d.name)){change(x=>put(x.recipes,{...d,id},normRecipe));V.rview='mine';ui.render();ui.toast('Saved '+txt(d.name))}

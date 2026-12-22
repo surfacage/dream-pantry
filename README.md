@@ -4,6 +4,7 @@ A mobile-friendly, dreamcore pantry and recipe app in a single file, `index.html
 
 - **Pantry:** track food you have in stock or need to buy.
 - **Recipes:** see what you can cook with what you have, and add your own recipes.
+- **Ask Claude:** get new recipe ideas from the Claude API, based on what is in stock.
 - **OneDrive:** data is saved to `Code/Recipes/Pantry-YYYY.xlsx`. The first time the app is opened each year it creates a new workbook and carries everything over.
 
 ## Setup
@@ -12,6 +13,15 @@ A mobile-friendly, dreamcore pantry and recipe app in a single file, `index.html
 2. Open the app, tap **Not connected** and copy the redirect address.
 3. In the Azure portal, open the app registration and add that address under Authentication as a **Single-page application**.
 4. Sign in and allow access to your files.
+
+## Ask Claude (optional)
+
+1. In the [Claude Console](https://platform.claude.com), create a workspace for this app, set a low monthly spend limit, and create an API key inside it.
+2. In the app, open **Recipes > Ask Claude**, tap **Get recipes** and paste the key.
+
+The key is kept in that browser's local storage and sent only to Anthropic. **Never commit it to this repo.** Requests send in-stock food names, amounts, days left and your request text. The model is set by `CLAUDE_MODEL`.
+
+## Settings
 
 The application ID, OneDrive folder and file name are set near the top of the app's main script (`CLIENT_ID`, `FOLDER`, `FILE_PREFIX`). The application ID is a public identifier, not a secret.
 
