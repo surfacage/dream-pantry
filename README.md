@@ -21,6 +21,8 @@ A dreamcore pantry and recipe app in a single file, `index.html`. Phones get a c
 
 The key is kept in that browser's local storage and sent only to Anthropic. **Never commit it to this repo.** Requests send in-stock food names, amounts, days left and your request text. The model is set by `CLAUDE_MODEL`.
 
+Opening a recipe from Claude looks up similar recipes with the API's web search tool, sending the dish name and main ingredients. Each lookup uses one or two searches, billed separately from tokens. Links are saved with the recipe, so they are only looked up once.
+
 ## Settings
 
 The application ID, OneDrive folder and file name are set near the top of the app's main script (`CLIENT_ID`, `FOLDER`, `FILE_PREFIX`). The application ID is a public identifier, not a secret.

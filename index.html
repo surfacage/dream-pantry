@@ -55,6 +55,7 @@ h2{font:400 25px/1.15 var(--display);margin:26px 0 2px}
 .step{display:flex;align-items:center}.step button{width:44px;height:44px;border:0;background:none;font:400 27px/1 var(--display)}
 .step output{min-width:54px;text-align:center;font-weight:700;font-size:14px}
 .sm{border:1.5px solid var(--ink);background:#fff;border-radius:3px;min-height:44px;padding:0 12px;font-size:13px;font-weight:700}
+.links{list-style:none;margin:4px 0 0;padding:0}.links li{padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--glass) 55%,transparent);overflow-wrap:anywhere}.links a{color:var(--ink);font-weight:700}.links small{display:block;color:var(--soft)}[data-links] h3{margin-top:24px}[data-links]:empty{display:none}
 .big{display:block;font:400 25px/1.2 var(--display);margin:18px 0 8px}#ask textarea{min-height:84px}.fine{font-size:13px;color:var(--soft);margin:10px 0 8px}.err{color:var(--red);font-weight:700}
 .wait .door i{animation:ajar 1.6s ease-in-out infinite alternate}@keyframes ajar{from{transform:rotateY(0)}to{transform:rotateY(-78deg)}}.wait{display:flex;gap:16px;align-items:center;padding:28px 2px}
 #pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 12px;margin-top:20px;font-size:14px}#pinfo{min-width:104px;text-align:center}#pager label{display:flex;align-items:center;gap:8px}#psize{width:78px;min-height:44px;padding:4px 8px}.sm:disabled{opacity:.4;cursor:default}
@@ -428,7 +429,10 @@ const guessCat=n=>CATS[foodCat[foodOf(n)]||'O'];
 function normItem(i){const x={};for(const k of Object.keys(i.extra||{}).sort()){const v=txt(i.extra[k]);if(v)x[k]=v}
   return{id:txt(i.id)||uid(),name:txt(i.name),status:i.status==='buy'?'buy':'stock',qty:num(i.qty),unit:txt(i.unit),cat:txt(i.cat)||guessCat(txt(i.name)),best:/^\d{4}-\d\d-\d\d$/.test(i.best||'')?i.best:'',notes:txt(i.notes),added:/^\d{4}-\d\d-\d\d$/.test(i.added||'')?i.added:today(),updated:txt(i.updated)||new Date().toISOString(),extra:x}}
 const lines=v=>(Array.isArray(v)?v:txt(v).split('\n')).map(txt).filter(Boolean);
-const normRecipe=r=>({id:txt(r.id)||uid(),name:txt(r.name),serves:num(r.serves),minutes:num(r.minutes),ingredients:lines(r.ingredients),steps:lines(r.steps),notes:txt(r.notes),updated:txt(r.updated)||new Date().toISOString()});
+// links are kept as "Title | https://address", one per line in the workbook
+const webLink=v=>{try{const u=new URL(v);return/^https?:$/.test(u.protocol)?u.href:''}catch{return''}};
+const normLinks=v=>lines(v).filter(l=>webLink(l.slice(l.lastIndexOf('|')+1).trim()));
+const normRecipe=r=>({id:txt(r.id)||uid(),name:txt(r.name),serves:num(r.serves),minutes:num(r.minutes),ingredients:lines(r.ingredients),steps:lines(r.steps),notes:txt(r.notes),links:normLinks(r.links),updated:txt(r.updated)||new Date().toISOString()});
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const emptyData=()=>({items:[],recipes:[]});
 function mergeList(base,local,remote){ // three-way merge by id: only real edits win, newest edit wins a clash
@@ -458,12 +462,12 @@ async function writeXlsx(data){
   const extra=[...new Set(data.items.flatMap(i=>Object.keys(i.extra)))].sort();
   const ic=[{h:'Item',w:28},{h:'Status',w:11},{h:'Quantity',w:10,type:'num'},{h:'Unit',w:10},{h:'Category',w:20},{h:'Best before',w:13,type:'date'},{h:'Notes',w:32},{h:'Added',w:13,type:'date'},...extra.map(h=>({h,w:18})),{h:'Updated',w:24,hidden:1},{h:'ID',w:20,hidden:1}];
   const ir=[...data.items].sort((a,b)=>a.name.localeCompare(b.name)||(a.id<b.id?-1:1)).map(i=>[i.name,i.status==='buy'?'To buy':'In stock',i.qty,i.unit,i.cat,i.best,i.notes,i.added,...extra.map(h=>i.extra[h]||''),i.updated,i.id]);
-  const rc=[{h:'Recipe',w:28},{h:'Serves',w:9,type:'num'},{h:'Minutes',w:9,type:'num'},{h:'Ingredients',w:42},{h:'Steps',w:70},{h:'Notes',w:30},{h:'Updated',w:24,hidden:1},{h:'ID',w:20,hidden:1}];
-  const rr=[...data.recipes].sort((a,b)=>a.name.localeCompare(b.name)).map(r=>[r.name,r.serves,r.minutes,r.ingredients.join('\n'),r.steps.join('\n'),r.notes,r.updated,r.id]);
+  const rc=[{h:'Recipe',w:28},{h:'Serves',w:9,type:'num'},{h:'Minutes',w:9,type:'num'},{h:'Ingredients',w:42},{h:'Steps',w:70},{h:'Notes',w:30},{h:'Links',w:50},{h:'Updated',w:24,hidden:1},{h:'ID',w:20,hidden:1}];
+  const rr=[...data.recipes].sort((a,b)=>a.name.localeCompare(b.name)).map(r=>[r.name,r.serves,r.minutes,r.ingredients.join('\n'),r.steps.join('\n'),r.notes,r.links.join('\n'),r.updated,r.id]);
   const z=new JSZip(),O='http://schemas.openxmlformats.org/',P='application/vnd.openxmlformats-officedocument.spreadsheetml.';
   z.file('[Content_Types].xml',HEAD+`<Types xmlns="${O}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${P}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${P}worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="${P}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${P}styles+xml"/></Types>`);
   z.file('_rels/.rels',HEAD+`<Relationships xmlns="${O}package/2006/relationships"><Relationship Id="rId1" Type="${O}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
-  z.file('xl/workbook.xml',HEAD+`<workbook ${NS} xmlns:r="${O}officeDocument/2006/relationships"><sheets><sheet name="Inventory" sheetId="1" r:id="rId1"/><sheet name="My recipes" sheetId="2" r:id="rId2"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Inventory!$A$1:$${colName(ic.length-1)}$${ir.length+1}</definedName><definedName name="_xlnm._FilterDatabase" localSheetId="1" hidden="1">'My recipes'!$A$1:$H$${rr.length+1}</definedName></definedNames></workbook>`);
+  z.file('xl/workbook.xml',HEAD+`<workbook ${NS} xmlns:r="${O}officeDocument/2006/relationships"><sheets><sheet name="Inventory" sheetId="1" r:id="rId1"/><sheet name="My recipes" sheetId="2" r:id="rId2"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Inventory!$A$1:$${colName(ic.length-1)}$${ir.length+1}</definedName><definedName name="_xlnm._FilterDatabase" localSheetId="1" hidden="1">'My recipes'!$A$1:$${colName(rc.length-1)}$${rr.length+1}</definedName></definedNames></workbook>`);
   z.file('xl/_rels/workbook.xml.rels',HEAD+`<Relationships xmlns="${O}package/2006/relationships">${[1,2].map(n=>`<Relationship Id="rId${n}" Type="${O}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${n}.xml"/>`).join('')}<Relationship Id="rId3" Type="${O}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
   z.file('xl/styles.xml',HEAD+`<styleSheet ${NS}><numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF1D2A5C"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFCFE6F8"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
   z.file('xl/worksheets/sheet1.xml',sheetXml(ic,ir,`<dataValidations count="1"><dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="B2:B2000"><formula1>"In stock,To buy"</formula1></dataValidation></dataValidations>`));
@@ -487,7 +491,7 @@ async function readXlsx(buf){ // also copes with files re-saved by Excel
   const fresh=id=>{if(!id||seen.has(id)){id=uid();minted=true}seen.add(id);return id};
   const items=inv.filter(r=>r.Item).map(r=>{const q=/^([\d.]+)\s*(.*)$/.exec(r.Quantity||'');
     return normItem({id:fresh(r.ID),name:r.Item,status:/buy|need|shop/i.test(r.Status||'')?'buy':'stock',qty:q?q[1]:null,unit:r.Unit||(q&&q[2]),cat:r.Category,best:fromDate(r['Best before']),notes:r.Notes,added:fromDate(r.Added),updated:r.Updated,extra:Object.fromEntries(Object.entries(r).filter(([k])=>!known.has(k)))})});
-  const recipes=((await load('my recipes'))||[]).filter(r=>r.Recipe).map(r=>normRecipe({id:fresh(r.ID),name:r.Recipe,serves:r.Serves,minutes:r.Minutes,ingredients:r.Ingredients,steps:r.Steps,notes:r.Notes,updated:r.Updated}));
+  const recipes=((await load('my recipes'))||[]).filter(r=>r.Recipe).map(r=>normRecipe({id:fresh(r.ID),name:r.Recipe,serves:r.Serves,minutes:r.Minutes,ingredients:r.Ingredients,steps:r.Steps,notes:r.Notes,links:r.Links,updated:r.Updated}));
   return{items,recipes,minted}}
 
 /* ---------- Microsoft sign-in: authorization code + PKCE ---------- */
@@ -547,6 +551,7 @@ const drive={
 
 /* ---------- state and sync ---------- */
 const S=Object.assign({data:emptyData(),base:null,baseYear:0,user:null,file:null,carried:null},store.get('state')||{});
+for(const d of[S.data,S.base])if(d)d.recipes=d.recipes.map(normRecipe); // recipes saved by an older version
 const persist=()=>store.set('state',S);
 const dirty=()=>!S.base||!sameSet(S.data,S.base);
 let phase='idle',phaseMsg='',running=null,again=false,timer=0;
@@ -588,6 +593,7 @@ const IDEA_SYSTEM=`You suggest home-cooking recipes from the food someone alread
 - "minutes" is the total time including waiting.
 - If the request is not about food, suggest recipes from the pantry anyway.`;
 function claudeError(status,j){const m=j?.error?.message||'';
+  if(/web.?search/i.test(m)&&status===400)return'Web search is turned off for your Claude account. Turn it on in the Claude Console.';
   if(status===401&&/CORS/i.test(m))return'Your Claude organisation blocks calls from browsers, so this key cannot be used here.';
   if(status===401)return'Claude did not accept this key. Check that it was copied in full and has not been deleted.';
   if(status===402||/credit balance|billing/i.test(m))return'Your Claude credit has run out. Add more on the Billing page of the Claude Console.';
@@ -609,6 +615,20 @@ async function askClaude(want,only,avoid){
   let out;try{out=JSON.parse(j.content.filter(b=>b.type==='text').map(b=>b.text).join(''))}catch{throw Error('Claude sent an answer the app could not read. Try again.')}
   const list=(out.recipes||[]).map(r=>({...normRecipe({...r,id:'c'+uid()}),steps:lines(r.steps).map(s=>s.replace(/^\d+[.)]\s+/,''))})).filter(r=>r.name&&r.ingredients.length);
   if(!list.length)throw Error('Claude had no recipes for that. Try a different request.');return list}
+
+/* Links come only from the search results the API returns, never from text the model writes */
+const NOT_RECIPES=/(^|\.)(pinterest\.[a-z.]+|facebook\.com|instagram\.com|tiktok\.com|reddit\.com|x\.com|twitter\.com|quora\.com|amazon\.[a-z.]+|google\.[a-z.]+)$/;
+async function findLinks(r){
+  const main=r.ingredients.map(parseLine).filter(l=>!l.optional&&!l.staple).map(l=>l.label).slice(0,6);
+  const j=await claude('messages',claudeKey(),{model:CLAUDE_MODEL,max_tokens:3000,tools:[{type:'web_search_20250305',name:'web_search',max_uses:2}],
+    system:'Always use web search first. Find published recipe pages for a dish very close to the one given. Use a short, common dish name as the query, with the word recipe, and search a second time only if fewer than 5 results are individual recipe pages. Then reply with only the addresses of the best 5 individual recipe pages from the results, best match first, one per line. Leave out category pages, lists, shops and forums.',
+    messages:[{role:'user',content:JSON.stringify({dish:r.name,main_ingredients:main})}]});
+  const found=new Map(),blocks=j.content||[];
+  for(const b of blocks)if(b.type==='web_search_tool_result'&&Array.isArray(b.content))for(const x of b.content){const u=webLink(x.url);if(!u)continue;const p=new URL(u);if(p.pathname.length>1&&!NOT_RECIPES.test(p.hostname))found.set(u,txt(x.title).replace(/\s*\|\s*/g,' - ').replace(/\n/g,' ')||p.hostname)}
+  const said=blocks.filter(b=>b.type==='text').map(b=>b.text).join('\n').match(/https?:\/\/[^\s<>()\]"']+/g)||[];
+  const picked=said.map(webLink).filter(u=>found.has(u)),out=[],hosts=new Set();
+  for(const u of[...picked,...found.keys()]){const h=new URL(u).hostname;if(hosts.has(h)||out.length>=5||(out.length>=3&&!picked.includes(u)))continue;hosts.add(h);out.push(found.get(u)+' | '+u)}
+  return out}
 
 /* ---------- interface ---------- */
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -678,11 +698,11 @@ function recRow(m){const o=m.total?m.have/m.total:0,full=!m.missing.length;
   const soon=m.soon[0];return`<button class="rec" data-a="recipe" data-id="${E(m.r.id)}"><span class="door${full?' full':''}" style="--o:${o.toFixed(2)}" aria-hidden="true"><i></i></span><div><b>${E(m.r.name)}</b><span>${E(miss)}</span>${soon?`<span class="soon">Uses your ${E(soon.name)}, ${E(dayText(daysLeft(soon)).toLowerCase())}</span>`:''}<span>${[m.r.minutes&&m.r.minutes+' min',m.r.serves&&'serves '+m.r.serves].filter(Boolean).join(', ')}</span></div></button>`}
 function renderRecipes(){drawRecipes();if(!wide())return;
   const rows=[...document.querySelectorAll('#rlist .rec')];if(!findRecipe(V.rid))V.rid=rows[0]?.dataset.id||null;for(const r of rows)r.setAttribute('aria-current',r.dataset.id===V.rid);
-  $('#rdetail').innerHTML=V.rid?recipeHtml(V.rid):'<p class="empty">Choose a recipe to see it here.</p>'}
+  $('#rdetail').innerHTML=V.rid?recipeHtml(V.rid):'<p class="empty">Choose a recipe to see it here.</p>';if(V.tab==='recipes')loadLinks(V.rid)}
 function drawRecipes(){
   for(const b of document.querySelectorAll('[data-a=rview]'))b.setAttribute('aria-pressed',V.rview===b.dataset.v);$('#staples').checked=V.staples;
   const ask=V.rview==='ask';$('#ask').hidden=!ask;$('#rfind').hidden=ask;$('#askgo').disabled=!!V.asking;$('#askgo').textContent=V.asking?'Asking Claude':ideas().length?'Get new recipes':'Get recipes';
-  if(ask){const l=ideas();$('#rlist').innerHTML=V.asking?'<div class="wait"><span class="door" style="--o:.3" aria-hidden="true"><i></i></span><span>Claude is looking through your shelves. This can take a little while.</span></div>':(V.askErr?`<p class="err">${E(V.askErr)}</p>`:'')+(l.length?`<h2>From Claude</h2><p class="fine">Written by AI and not tested. Check ingredients for allergies.</p>${l.map(matchOf).map(recRow).join('')}`:'');return}
+  if(ask){const l=ideas();$('#rlist').innerHTML=V.asking?'<div class="wait"><span class="door" style="--o:.3" aria-hidden="true"><i></i></span><span>Claude is looking through your shelves. This can take a little while.</span></div>':(V.askErr?`<p class="err">${E(V.askErr)}</p>`:'')+(l.length?`<h2>From Claude</h2><p class="fine">Written by AI and not tested. Check ingredients for allergies. Opening a recipe finds similar ones online, for about 1 to 2 US cents of API credit.</p>${l.map(matchOf).map(recRow).join('')}`:'');return}
   const q=words($('#rq').value).join(' ');let ms=recipes().filter(r=>(V.rview!=='mine'||r.mine)&&(!q||words(r.name+' '+r.ingredients.join(' ')).join(' ').includes(q))&&(!wide()||!+$('#rtime').value||(r.minutes&&r.minutes<=+$('#rtime').value))).map(matchOf);
   const rank=(a,b)=>a.missing.length-b.missing.length||b.soon.length-a.soon.length||b.real-a.real||a.r.name.localeCompare(b.r.name);
   const sec=(t,l)=>l.length?`<h2>${t}</h2>${l.map(recRow).join('')}`:'';let h='';
@@ -704,19 +724,33 @@ let toastT;ui.toast=(m,undo)=>{const t=$('#toast');t.innerHTML=`<span>${E(m)}</s
 const dlg=$('#dlg');const open=h=>{dlg.innerHTML=`<button class="x" data-a="close" aria-label="Close">×</button><div class="in">${h}</div>`;if(!dlg.open)dlg.showModal();dlg.scrollTop=0};
 dlg.addEventListener('close',()=>{V.pend=false});dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 const opts=(l,v)=>[...new Set([...l,v])].map(o=>`<option value="${E(o)}"${o===v?' selected':''}>${E(o||'None')}</option>`).join('');
+/* links under Claude's recipes: c... is an idea, r... is an idea saved to Mine */
+const fromClaude=id=>/^[cr][0-9a-f]{16}$/.test(id||'');V.look={};
+function linksHtml(id){const r=findRecipe(id);if(!r||!fromClaude(id))return'';const st=V.look[id.slice(1)];
+  const a=(t,u,h)=>`<li><a href="${E(u)}" target="_blank" rel="noopener noreferrer">${E(t)}</a><small>${E(h)}</small></li>`;
+  if(st==='busy')return'<h3>Similar recipes online</h3><p class="fine">Looking for recipes</p>';
+  const real=(r.links||[]).map(l=>{const i=l.lastIndexOf('|'),u=webLink(l.slice(i+1).trim());return a(i>0?l.slice(0,i).trim():u,u,new URL(u).hostname.replace(/^www\./,''))});
+  const q=encodeURIComponent(r.name+' recipe'),more=[['Search Google for this dish','https://www.google.com/search?q='+q,'Search page'],['Search YouTube for this dish','https://www.youtube.com/results?search_query='+q,'Search page'],['Search Allrecipes for this dish','https://www.allrecipes.com/search?q='+encodeURIComponent(r.name),'Search page']];
+  return`<h3>Similar recipes online</h3>${st?`<p class="fine">${E(st)} <button class="sm" data-a="relink" data-id="${E(id)}">Try again</button></p>`:''}<ul class="links">${[...real,...more.slice(0,Math.max(0,3-real.length)).map(x=>a(...x))].join('')}</ul>`}
+const drawLinks=k=>{for(const e of document.querySelectorAll('[data-links]'))if(e.dataset.links.slice(1)===k)e.innerHTML=linksHtml(e.dataset.links)};
+async function loadLinks(id,again){if(!fromClaude(id))return;const k=id.slice(1),r=findRecipe(id);if(!r||r.links?.length||(V.look[k]&&!again)||V.look[k]==='busy')return;
+  if(!claudeKey()){V.look[k]='Add your Claude key to find matching recipes.';return drawLinks(k)}
+  V.look[k]='busy';drawLinks(k);let links=[],err='';try{links=await findLinks(r);if(links.length<3)err=links.length?'Only a few close matches turned up.':'No close matches turned up.'}catch(e){err=e.message}
+  V.look[k]=err;if(links.length){setIdeas(ideas().map(x=>x.id==='c'+k?{...x,links}:x));if(S.data.recipes.some(x=>x.id==='r'+k&&!x.links.length))change(d=>put(d.recipes,{...d.recipes.find(x=>x.id==='r'+k),links},normRecipe))}
+  drawLinks(k)}
 function recipeHtml(id){const r=findRecipe(id);if(!r)return'';const m=matchOf(r);
   return `<h2>${E(r.name)}</h2><p>${[r.minutes&&r.minutes+' minutes',r.serves&&'serves '+r.serves].filter(Boolean).join(', ')}</p><ul class="ing">${m.lines.map(l=>{const past=!l.ok&&S.data.items.find(i=>i.status==='stock'&&daysLeft(i)<0&&l.alts.some(a=>fits(a,i)));
     const by=l.items.map(i=>i.name).filter(n=>words(n).join(' ')!==l.label);return`<li class="${l.ok?'y':'n'}"><span class="sr">${l.ok?'Have: ':'Missing: '}</span>${E(l.text)}${by.length?`<small>You have ${E(by.join(', '))}</small>`:past?`<small>Yours is past its date</small>`:''}</li>`}).join('')}</ul>
    ${m.missing.length?`<button class="btn go" data-a="addmiss" data-id="${E(id)}">Add ${plural(m.missing.length,'missing item')} to buy list</button>`:''}
    ${r.steps.length?`<h3>Method</h3><ol>${r.steps.map(s=>`<li>${E(s)}</li>`).join('')}</ol>`:''}${r.notes?`<p>${E(r.notes)}</p>`:''}
-   <div class="row">${m.used.length?`<button class="btn" data-a="cooked" data-id="${E(id)}">I cooked this</button>`:''}${r.idea?`<button class="btn go" data-a="keep" data-id="${E(id)}">Save to Mine</button>`:''}${r.mine?`<button class="btn" data-a="redit" data-id="${E(id)}">Edit recipe</button><button class="btn bad" data-a="rdel" data-id="${E(id)}">Delete</button>`:''}</div>`}
+   <div class="row">${m.used.length?`<button class="btn" data-a="cooked" data-id="${E(id)}">I cooked this</button>`:''}${r.idea?`<button class="btn go" data-a="keep" data-id="${E(id)}">Save to Mine</button>`:''}${r.mine?`<button class="btn" data-a="redit" data-id="${E(id)}">Edit recipe</button><button class="btn bad" data-a="rdel" data-id="${E(id)}">Delete</button>`:''}</div>${fromClaude(id)?`<div data-links="${E(id)}">${linksHtml(id)}</div>`:''}`}
 const sheets={
   edit(id){const i=item(id);if(!i)return;open(`<h2>${E(i.name)}</h2><form data-f="item" data-id="${E(id)}"><div class="f"><label class="w">Name<input name="name" required maxlength="120" value="${E(i.name)}"></label>
    <label>Quantity<input name="qty" type="number" inputmode="decimal" min="0" step="any" value="${i.qty??''}"></label><label>Unit<select name="unit">${opts(['',...UNITS],i.unit)}</select></label>
    <label>Where it is<select name="status"><option value="stock">In stock</option><option value="buy"${i.status==='buy'?' selected':''}>To buy</option></select></label><label>Best before<input name="best" type="date" value="${i.best}"></label>
    <label class="w">Category<select name="cat">${opts(CATNAMES,i.cat)}</select></label><label class="w">Notes<input name="notes" maxlength="300" value="${E(i.notes)}"></label></div>
    <div class="row"><button class="btn go grow">Save item</button><button type="button" class="btn bad" data-a="del" data-id="${E(id)}">Delete</button></div></form>`)},
-  recipe(id){const h=recipeHtml(id);if(h)open(h)},
+  recipe(id){const h=recipeHtml(id);if(h){open(h);loadLinks(id)}},
   cooked(id){const r=findRecipe(id),m=matchOf(r);open(`<h2>What is left?</h2><p>Update what you used in ${E(r.name)}. Anything ticked as finished moves to your buy list.</p><form data-f="cooked"><ul class="ing">${m.used.map((i,n)=>`<li style="padding-left:0"><b>${E(i.name)}</b><div class="row">${i.qty==null?'':`<label class="grow">Left${i.unit?' ('+E(i.unit)+')':''}<input type="number" inputmode="decimal" min="0" step="any" name="q${n}" value="${i.qty}"></label>`}<label class="opt"><input class="ck" type="checkbox" name="g${n}">Finished</label><input type="hidden" name="i${n}" value="${E(i.id)}"></div></li>`).join('')}</ul><button class="btn go">Update pantry</button></form>`)},
   redit(id){const r=S.data.recipes.find(r=>r.id===id)||{name:'',ingredients:[],steps:[],notes:''};open(`<h2>${id?'Edit recipe':'New recipe'}</h2><form data-f="recipe" data-id="${E(id||'')}"><div class="f"><label class="w">Name<input name="name" required maxlength="120" value="${E(r.name)}"></label>
    <label>Serves<input name="serves" type="number" inputmode="numeric" min="0" value="${r.serves??''}"></label><label>Minutes<input name="minutes" type="number" inputmode="numeric" min="0" value="${r.minutes??''}"></label>
@@ -744,6 +778,7 @@ async function saveKey(f){const k=f.k.value.replace(/\s/g,''),b=f.querySelector(
   const go=V.pend;dlg.close();ui.toast('Claude is connected');if(go)runAsk()}
 const acts={
   page(_,v){V.page+=+v;renderPantry();const t=$('#pfind');if(t.getBoundingClientRect().top<0)t.scrollIntoView()},
+  relink(id){loadLinks(id,true)},
   sort(_,v){V.page=0;V.sort=V.sort.k===v?{k:v,d:-V.sort.d}:{k:v,d:1};renderPantry()},
   bulknone(){V.sel.clear();renderPantry()},
   bulkbuy(){const s=new Set(V.sel);V.sel.clear();ui.toast(plural(s.size,'food')+' moved to your buy list',change(d=>{for(const i of d.items.filter(i=>s.has(i.id)))put(d.items,toBuy(i),normItem)}))},
@@ -769,7 +804,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=Obj
   if(f.id==='ask'){document.activeElement?.blur();runAsk();return}if(f.dataset.f==='key'){saveKey(f);return}
   const k=f.dataset.f,id=f.dataset.id;dlg.close();
   if(k==='item'&&item(id)&&txt(d.name)){const c=item(id);change(x=>put(x.items,{...c,...d},normItem));ui.toast('Saved '+txt(d.name))}
-  if(k==='recipe'&&txt(d.name)){change(x=>put(x.recipes,{...d,id},normRecipe));V.rview='mine';ui.render();ui.toast('Saved '+txt(d.name))}
+  if(k==='recipe'&&txt(d.name)){change(x=>put(x.recipes,{...x.recipes.find(r=>r.id===id),...d,id},normRecipe));V.rview='mine';ui.render();ui.toast('Saved '+txt(d.name))}
   if(k==='cooked')ui.toast('Pantry updated',change(x=>{for(let n=0;d['i'+n];n++){const c=x.items.find(i=>i.id===d['i'+n]);if(!c)continue;if(d['g'+n]||(c.qty!=null&&num(d['q'+n])===0))put(x.items,toBuy(c),normItem);else if(c.qty!=null&&num(d['q'+n])!=null&&num(d['q'+n])!==c.qty)put(x.items,{...c,qty:d['q'+n]},normItem)}}))});
 document.addEventListener('input',e=>{if(e.target.id==='pq'){V.page=0;renderPantry()};if(e.target.id==='rq')renderRecipes()});
 document.addEventListener('focusout',()=>{if(V.stale)setTimeout(()=>{if(V.stale&&V.tab==='pantry')renderPantry()})});
